@@ -48,7 +48,7 @@ jobs:
           if [ -n "$(git status --porcelain)" ]; then
             git config user.name "Noticias do Tenis Bot"
             git config user.email "bot@noticiasdotenis.shop"
-            git add "src/content/posts" "scripts/published-urls.json"
+            git add "src/content/posts" "posts/index.json" "sitemap.xml" "scripts/published-urls.json"
             git commit -m "chore(blog): novo artigo automatico $(date -u +%Y-%m-%dT%H:%MZ)"
             git push origin main
           else
