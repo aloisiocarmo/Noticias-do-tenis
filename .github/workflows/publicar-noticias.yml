@@ -36,8 +36,8 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SITE_NAME: "Notícias do Tênis"
           SITE_URL: "https://noticiasdotenis.shop"
-          POSTS_DIR: "src/content/posts"
-          ARTICLE_FORMAT: "md"
+          POSTS_DIR: "posts"
+          ARTICLE_FORMAT: "json"
           DEFAULT_AUTHOR: "Redação Notícias do Tênis"
           PUBLISH_AS_DRAFT: 'false'
           MAX_ARTICLES: ${{ github.event.inputs.max_articles || '1' }}
