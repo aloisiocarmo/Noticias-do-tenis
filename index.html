@@ -97,15 +97,60 @@
     .search-input:focus { border-color: var(--accent); background: #fff; }
     main { padding: 32px 0 64px; min-height: 70vh; }
     .hero {
-      background: linear-gradient(125deg, #0f172a 0%, #14532d 100%);
+      position: relative;
+      overflow: hidden;
+      background:
+        linear-gradient(125deg, #0b1623 0%, #14532d 100%);
       color: #fff;
-      border-radius: 16px;
-      padding: 36px 32px;
-      margin-bottom: 28px;
+      border-radius: 18px;
+      margin-bottom: 20px;
       cursor: pointer;
       transition: transform 180ms ease;
+      min-height: 360px;
+      display: flex;
+      align-items: flex-end;
     }
     .hero:hover { transform: translateY(-2px); }
+    .hero-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      z-index: 0;
+    }
+    .hero-court-fallback {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.2;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(95deg, rgba(11, 22, 35, 0.92) 0%, rgba(11, 22, 35, 0.72) 52%, rgba(20, 83, 45, 0.35) 100%);
+      z-index: 1;
+    }
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      padding: 40px 36px;
+      max-width: 720px;
+    }
+    .hero-kicker {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #bbf7d0;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
     .meta {
       font-size: 0.78rem;
       color: var(--muted);
@@ -114,18 +159,96 @@
       gap: 8px;
       align-items: center;
     }
-    .hero .meta { color: #bbf7d0; margin-bottom: 10px; }
     .hero h1 {
-      margin: 0 0 10px;
-      font-size: clamp(1.6rem, 3.2vw, 2.3rem);
-      line-height: 1.2;
-      max-width: 28ch;
+      margin: 0 0 14px;
+      font-size: clamp(1.65rem, 3.4vw, 2.5rem);
+      line-height: 1.18;
+      max-width: 24ch;
+      color: #fff;
     }
-    .hero p {
-      margin: 0;
-      color: #e2e8f0;
-      max-width: 62ch;
-      font-size: 0.98rem;
+    .hero-desc {
+      margin: 0 0 14px;
+      color: #f1f5f9;
+      max-width: 60ch;
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+    .hero-sub {
+      margin: 0 0 22px;
+      color: #cbd5e1;
+      max-width: 58ch;
+      font-size: 0.88rem;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+    .hero-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #16a34a;
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 20px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 150ms ease;
+    }
+    .hero-btn:hover { background: #15803d; }
+    .hero-note {
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+    .editorial-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .strip-item {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px 20px;
+      text-align: left;
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+    .strip-item:hover { border-color: var(--accent); background: #fcfdfd; }
+    .strip-item strong {
+      display: block;
+      font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+      font-size: 0.95rem;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .strip-item span {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 14px;
+    }
+    .article-cover {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-radius: 12px;
+      margin: 18px 0 22px;
+      display: block;
+      background: #0f172a;
     }
     .grid {
       display: grid;
@@ -214,7 +337,9 @@
     }
     @media (max-width: 720px) {
       .search-input { display: none; }
-      .hero { padding: 26px 20px; }
+      .hero { min-height: 320px; }
+      .hero-content { padding: 26px 20px; }
+      .editorial-strip { grid-template-columns: 1fr; }
       .article-shell { padding: 22px 18px; }
     }
   </style>
@@ -355,6 +480,7 @@
             '</div>' +
             '<h1>' + esc(post.title) + '</h1>' +
             '<p class="article-lead">' + esc(post.excerpt || '') + '</p>' +
+            '<img class="article-cover" src="./assets/quadra-noite.jpg" alt="' + esc(post.title) + '" onerror="this.style.display=\'none\'" />' +
             '<div class="article-body">' + renderMarkdown(post.contentMarkdown || '') + '</div>' +
             (src ? '<p style="margin-top:24px;font-size:0.84rem;color:#64748b;">Referência: <a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">abrir fonte original</a></p>' : '') +
           '</article>';
@@ -365,27 +491,75 @@
 
       document.title = 'Notícias do Tênis — ATP, WTA, Grand Slams e Tênis Brasileiro';
       const list = getFilteredPosts();
+      const courtSvg =
+        '<svg class="hero-court-fallback" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+          '<rect x="120" y="60" width="960" height="380" fill="none" stroke="#ffffff" stroke-width="4" />' +
+          '<line x1="600" y1="40" x2="600" y2="460" stroke="#ffffff" stroke-width="6" stroke-dasharray="10 8" />' +
+          '<line x1="340" y1="60" x2="340" y2="440" stroke="#ffffff" stroke-width="3" />' +
+          '<line x1="860" y1="60" x2="860" y2="440" stroke="#ffffff" stroke-width="3" />' +
+          '<line x1="340" y1="250" x2="860" y2="250" stroke="#ffffff" stroke-width="3" />' +
+          '<line x1="120" y1="110" x2="1080" y2="110" stroke="#ffffff" stroke-width="3" />' +
+          '<line x1="120" y1="390" x2="1080" y2="390" stroke="#ffffff" stroke-width="3" />' +
+          '<circle cx="960" cy="180" r="26" fill="#d9f99d" opacity="0.7" />' +
+        '</svg>';
+
+      const stripHtml =
+        '<section class="editorial-strip" aria-label="Editorias">' +
+          '<button type="button" class="strip-item" data-jump-cat="ATP"><strong>Circuitos ATP e WTA</strong><span>Resultados, chaves, ranking atualizado e os principais duelos de cada semana.</span></button>' +
+          '<button type="button" class="strip-item" data-jump-cat="Grand Slams"><strong>Grand Slams</strong><span>Cobertura de Australian Open, Roland Garros, Wimbledon e US Open.</span></button>' +
+          '<button type="button" class="strip-item" data-jump-cat="Brasileiros"><strong>Tênis Brasileiro</strong><span>Acompanhe a campanha dos atletas do Brasil nos torneios internacionais e Challengers.</span></button>' +
+        '</section>';
+
       if (list.length === 0) {
-        app.innerHTML = '<div class="empty"><h2>Nenhum artigo encontrado</h2><p>Assim que a automação publicar novas notícias em <code>posts/index.json</code>, elas aparecerão aqui automaticamente.</p></div>';
+        app.innerHTML =
+          '<section class="hero">' +
+            courtSvg +
+            '<img class="hero-img" src="./assets/capa-tenis.jpg" alt="Quadra de tênis de saibro ao entardecer" onerror="this.style.display=\'none\'" />' +
+            '<div class="hero-scrim"></div>' +
+            '<div class="hero-content">' +
+              '<div class="hero-kicker"><span>Notícias do Tênis</span><span>·</span><span>Cobertura diária de tênis</span></div>' +
+              '<h1>Resultados, bastidores e análises dos principais torneios do mundo</h1>' +
+              '<p class="hero-desc">Acompanhe tudo sobre ATP, WTA, Grand Slams e os destaques dos tenistas brasileiros em matérias claras e rápidas de ler.</p>' +
+              '<p class="hero-sub">Novas publicações programadas automaticamente todos os dias às 07h, 13h e 20h (Brasília).</p>' +
+            '</div>' +
+          '</section>' +
+          stripHtml +
+          '<div class="empty"><h2>Nenhum artigo para este filtro</h2><p>Escolha outra editoria acima ou aguarde a próxima atualização automática em <code>posts/index.json</code>.</p></div>';
+        app.querySelectorAll('[data-jump-cat]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            currentCategory = btn.dataset.jumpCat;
+            render();
+          });
+        });
         return;
       }
 
       const [featured, ...rest] = list;
       const heroHtml =
         '<section class="hero" data-slug="' + esc(featured.slug) + '">' +
-          '<div class="meta">' +
-            '<span>' + esc(featured.category || 'Destaque') + '</span>' +
-            '<span>·</span>' +
-            '<span>' + esc(formatDate(featured.date)) + '</span>' +
-            '<span>·</span>' +
-            '<span>' + esc(featured.readingMinutes || 2) + ' min</span>' +
+          courtSvg +
+          '<img class="hero-img" src="./assets/capa-tenis.jpg" alt="Quadra de tênis de saibro ao entardecer" onerror="this.style.display=\'none\'" />' +
+          '<div class="hero-scrim"></div>' +
+          '<div class="hero-content">' +
+            '<div class="hero-kicker">' +
+              '<span>' + esc(featured.category || 'Destaque') + '</span>' +
+              '<span>·</span>' +
+              '<span>' + esc(formatDate(featured.date)) + '</span>' +
+              '<span>·</span>' +
+              '<span>' + esc(featured.readingMinutes || 2) + ' min de leitura</span>' +
+            '</div>' +
+            '<h1>' + esc(featured.title) + '</h1>' +
+            '<p class="hero-desc">' + esc(featured.excerpt || '') + '</p>' +
+            '<p class="hero-sub">Cobertura completa de ATP, WTA, Grand Slams e tênis brasileiro — atualizações diárias direto na sua tela.</p>' +
+            '<div class="hero-actions">' +
+              '<button type="button" class="hero-btn" data-slug="' + esc(featured.slug) + '">Ler matéria completa →</button>' +
+              '<span class="hero-note">Edições às 07h, 13h e 20h · Brasília</span>' +
+            '</div>' +
           '</div>' +
-          '<h1>' + esc(featured.title) + '</h1>' +
-          '<p>' + esc(featured.excerpt || '') + '</p>' +
         '</section>';
 
       const gridHtml = rest.length
-        ? '<section class="grid">' + rest.map(post =>
+        ? '<h2 class="section-title">Últimas notícias</h2><section class="grid">' + rest.map(post =>
             '<article class="card" data-slug="' + esc(post.slug) + '">' +
               '<div>' +
                 '<div class="meta">' +
@@ -401,10 +575,17 @@
           ).join('') + '</section>'
         : '';
 
-      app.innerHTML = heroHtml + gridHtml;
+      app.innerHTML = heroHtml + stripHtml + gridHtml;
       app.querySelectorAll('[data-slug]').forEach(el => {
-        el.addEventListener('click', () => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
           location.hash = '#/artigo/' + encodeURIComponent(el.dataset.slug);
+        });
+      });
+      app.querySelectorAll('[data-jump-cat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentCategory = btn.dataset.jumpCat;
+          render();
         });
       });
     }
@@ -436,4 +617,3 @@
   </script>
 </body>
 </html>
-
