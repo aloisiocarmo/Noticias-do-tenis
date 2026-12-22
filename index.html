@@ -1,1 +1,439 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notícias do Tênis — ATP, WTA, Grand Slams e Tênis Brasileiro</title>
+  <meta name="description" content="Notícias atualizadas de tênis, resultados dos circuitos ATP e WTA, Grand Slams e destaques dos tenistas brasileiros." />
+  <meta property="og:title" content="Notícias do Tênis" />
+  <meta property="og:description" content="Cobertura diária de tênis: ATP, WTA, Grand Slams e tenistas brasileiros." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://noticiasdotenis.shop/" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f7f8;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #e2e8f0;
+      --accent: #14532d;
+      --accent-hover: #0f3f22;
+      --accent-soft: #ecfdf3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, .brand {
+      font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+      letter-spacing: -0.02em;
+    }
+    a { color: inherit; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+    .header-inner {
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .brand {
+      font-size: 1.125rem;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+      color: var(--ink);
+    }
+    .nav-cats {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px 0;
+    }
+    .nav-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 150ms, color 150ms;
+    }
+    .nav-btn:hover { background: #f1f5f9; color: var(--ink); }
+    .nav-btn.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .search-input {
+      width: 220px;
+      max-width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      color: var(--ink);
+      background: var(--bg);
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); background: #fff; }
+    main { padding: 32px 0 64px; min-height: 70vh; }
+    .hero {
+      background: linear-gradient(125deg, #0f172a 0%, #14532d 100%);
+      color: #fff;
+      border-radius: 16px;
+      padding: 36px 32px;
+      margin-bottom: 28px;
+      cursor: pointer;
+      transition: transform 180ms ease;
+    }
+    .hero:hover { transform: translateY(-2px); }
+    .meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .hero .meta { color: #bbf7d0; margin-bottom: 10px; }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.6rem, 3.2vw, 2.3rem);
+      line-height: 1.2;
+      max-width: 28ch;
+    }
+    .hero p {
+      margin: 0;
+      color: #e2e8f0;
+      max-width: 62ch;
+      font-size: 0.98rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      cursor: pointer;
+      transition: border-color 150ms, transform 150ms;
+    }
+    .card:hover { border-color: #94a3b8; transform: translateY(-1px); }
+    .card h2 {
+      margin: 6px 0 8px;
+      font-size: 1.12rem;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+    .card p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+    .read-link {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .article-shell {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 32px;
+    }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f1f5f9;
+      color: var(--ink);
+      border: 0;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+      margin-bottom: 22px;
+    }
+    .back-btn:hover { background: #e2e8f0; }
+    .article-shell h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); line-height: 1.22; margin: 10px 0 12px; }
+    .article-lead { font-size: 1.05rem; color: var(--muted); margin: 0 0 24px; }
+    .article-body { border-top: 1px solid var(--line); padding-top: 22px; font-size: 1rem; color: #1e293b; }
+    .article-body h2 { font-size: 1.35rem; margin: 28px 0 10px; color: var(--ink); }
+    .article-body h3 { font-size: 1.12rem; margin: 22px 0 8px; color: var(--ink); }
+    .article-body p { margin: 0 0 14px; }
+    .article-body ul, .article-body ol { margin: 0 0 16px; padding-left: 22px; }
+    .article-body li { margin-bottom: 6px; }
+    .article-body a { color: var(--accent); }
+    .empty {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 48px 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+    footer {
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+      padding: 20px 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    @media (max-width: 720px) {
+      .search-input { display: none; }
+      .hero { padding: 26px 20px; }
+      .article-shell { padding: 22px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container header-inner">
+      <a href="#/" class="brand">Notícias do Tênis</a>
+      <nav class="nav-cats" id="nav-cats" aria-label="Categorias"></nav>
+      <input class="search-input" id="search-input" type="search" placeholder="Buscar notícias..." aria-label="Buscar notícias" />
+    </div>
+  </header>
+
+  <main class="container" id="app"></main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>© 2026 Notícias do Tênis</span>
+      <span>https://noticiasdotenis.shop · Hospedado na Cloudflare</span>
+    </div>
+  </footer>
+
+  <script>
+    const CATEGORIES = ['Todas', ...["ATP","WTA","Grand Slams","Brasileiros","Equipamentos"]];
+    const EMBEDDED_PREVIEW = null;
+    let allPosts = [];
+    let currentCategory = 'Todas';
+    let currentQuery = '';
+
+    function esc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatDate(iso) {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).format(d);
+    }
+
+    function safeUrl(raw) {
+      try {
+        const u = new URL(raw);
+        return (u.protocol === 'https:' || u.protocol === 'http:') ? u.toString() : null;
+      } catch { return null; }
+    }
+
+    function renderInlineMd(text) {
+      let out = esc(text);
+      out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+      out = out.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function(_, label, href) {
+        const clean = safeUrl(href.replace(/&amp;/g, '&'));
+        return clean ? '<a href="' + esc(clean) + '" target="_blank" rel="noopener noreferrer">' + label + '</a>' : label;
+      });
+      return out;
+    }
+
+    function renderMarkdown(md) {
+      const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+      const html = [];
+      let i = 0;
+      while (i < lines.length) {
+        const line = lines[i].trim();
+        if (!line) { i++; continue; }
+        if (line.startsWith('### ')) { html.push('<h3>' + renderInlineMd(line.slice(4)) + '</h3>'); i++; continue; }
+        if (line.startsWith('## ')) { html.push('<h2>' + renderInlineMd(line.slice(3)) + '</h2>'); i++; continue; }
+        if (line.startsWith('# ')) { html.push('<h2>' + renderInlineMd(line.slice(2)) + '</h2>'); i++; continue; }
+        if (/^[-*]\s+/.test(line)) {
+          const items = [];
+          while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+            items.push('<li>' + renderInlineMd(lines[i].trim().replace(/^[-*]\s+/, '')) + '</li>');
+            i++;
+          }
+          html.push('<ul>' + items.join('') + '</ul>');
+          continue;
+        }
+        const para = [];
+        while (i < lines.length && lines[i].trim() && !lines[i].trim().startsWith('#') && !/^[-*]\s+/.test(lines[i].trim())) {
+          para.push(lines[i].trim());
+          i++;
+        }
+        html.push('<p>' + renderInlineMd(para.join(' ')) + '</p>');
+      }
+      return html.join('');
+    }
+
+    function renderNav() {
+      const nav = document.getElementById('nav-cats');
+      nav.innerHTML = CATEGORIES.map(cat =>
+        '<button class="nav-btn ' + (currentCategory === cat ? 'active' : '') + '" data-cat="' + esc(cat) + '">' + esc(cat) + '</button>'
+      ).join('');
+      nav.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentCategory = btn.dataset.cat;
+          location.hash = '#/';
+          render();
+        });
+      });
+    }
+
+    function getFilteredPosts() {
+      const q = currentQuery.trim().toLowerCase();
+      return allPosts.filter(p => {
+        if (p.draft) return false;
+        const okCat = currentCategory === 'Todas' || (p.category || '').toLowerCase() === currentCategory.toLowerCase();
+        const okQ = !q || (p.title || '').toLowerCase().includes(q) || (p.excerpt || '').toLowerCase().includes(q);
+        return okCat && okQ;
+      });
+    }
+
+    function render() {
+      renderNav();
+      const app = document.getElementById('app');
+      const hash = decodeURIComponent(location.hash || '#/');
+
+      if (hash.startsWith('#/artigo/')) {
+        const slug = hash.replace('#/artigo/', '').trim();
+        const post = allPosts.find(p => p.slug === slug);
+        if (!post) {
+          app.innerHTML = '<div class="empty"><p>Artigo não encontrado.</p><p><a class="read-link" href="#/">Voltar para a capa</a></p></div>';
+          return;
+        }
+        const src = post.sourceUrl ? safeUrl(post.sourceUrl) : null;
+        document.title = post.title + ' — Notícias do Tênis';
+        app.innerHTML =
+          '<article class="article-shell">' +
+            '<button class="back-btn" id="back-home">← Voltar para notícias</button>' +
+            '<div class="meta">' +
+              '<span>' + esc(post.category || 'Tênis') + '</span>' +
+              '<span>·</span>' +
+              '<span>' + esc(formatDate(post.date)) + '</span>' +
+              '<span>·</span>' +
+              '<span>' + esc(post.readingMinutes || 2) + ' min de leitura</span>' +
+            '</div>' +
+            '<h1>' + esc(post.title) + '</h1>' +
+            '<p class="article-lead">' + esc(post.excerpt || '') + '</p>' +
+            '<div class="article-body">' + renderMarkdown(post.contentMarkdown || '') + '</div>' +
+            (src ? '<p style="margin-top:24px;font-size:0.84rem;color:#64748b;">Referência: <a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">abrir fonte original</a></p>' : '') +
+          '</article>';
+        document.getElementById('back-home').addEventListener('click', () => { location.hash = '#/'; });
+        window.scrollTo(0, 0);
+        return;
+      }
+
+      document.title = 'Notícias do Tênis — ATP, WTA, Grand Slams e Tênis Brasileiro';
+      const list = getFilteredPosts();
+      if (list.length === 0) {
+        app.innerHTML = '<div class="empty"><h2>Nenhum artigo encontrado</h2><p>Assim que a automação publicar novas notícias em <code>posts/index.json</code>, elas aparecerão aqui automaticamente.</p></div>';
+        return;
+      }
+
+      const [featured, ...rest] = list;
+      const heroHtml =
+        '<section class="hero" data-slug="' + esc(featured.slug) + '">' +
+          '<div class="meta">' +
+            '<span>' + esc(featured.category || 'Destaque') + '</span>' +
+            '<span>·</span>' +
+            '<span>' + esc(formatDate(featured.date)) + '</span>' +
+            '<span>·</span>' +
+            '<span>' + esc(featured.readingMinutes || 2) + ' min</span>' +
+          '</div>' +
+          '<h1>' + esc(featured.title) + '</h1>' +
+          '<p>' + esc(featured.excerpt || '') + '</p>' +
+        '</section>';
+
+      const gridHtml = rest.length
+        ? '<section class="grid">' + rest.map(post =>
+            '<article class="card" data-slug="' + esc(post.slug) + '">' +
+              '<div>' +
+                '<div class="meta">' +
+                  '<span>' + esc(post.category || 'Tênis') + '</span>' +
+                  '<span>·</span>' +
+                  '<span>' + esc(formatDate(post.date)) + '</span>' +
+                '</div>' +
+                '<h2>' + esc(post.title) + '</h2>' +
+                '<p>' + esc(post.excerpt || '') + '</p>' +
+              '</div>' +
+              '<span class="read-link">Ler artigo →</span>' +
+            '</article>'
+          ).join('') + '</section>'
+        : '';
+
+      app.innerHTML = heroHtml + gridHtml;
+      app.querySelectorAll('[data-slug]').forEach(el => {
+        el.addEventListener('click', () => {
+          location.hash = '#/artigo/' + encodeURIComponent(el.dataset.slug);
+        });
+      });
+    }
+
+    async function boot() {
+      if (EMBEDDED_PREVIEW) {
+        allPosts = EMBEDDED_PREVIEW;
+        render();
+        return;
+      }
+      try {
+        const res = await fetch('./posts/index.json', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        allPosts = Array.isArray(data) ? data : [];
+      } catch (err) {
+        allPosts = [];
+      }
+      render();
+    }
+
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      currentQuery = e.target.value || '';
+      if (location.hash.startsWith('#/artigo/')) location.hash = '#/';
+      render();
+    });
+    window.addEventListener('hashchange', render);
+    boot();
+  </script>
+</body>
+</html>
 
