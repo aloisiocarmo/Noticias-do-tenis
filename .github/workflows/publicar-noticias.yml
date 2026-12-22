@@ -1,0 +1,56 @@
+name: Publicar artigos — Notícias do Tênis
+
+on:
+  schedule:
+    - cron: '0 11,21 * * *' # 08h e 18h no horário de Brasília
+  workflow_dispatch:
+    inputs:
+      max_articles:
+        description: 'Quantidade máxima de artigos nesta execução'
+        required: false
+        default: '1'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-publish-noticias
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Gerar e salvar novo(s) artigo(s)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SITE_NAME: "Notícias do Tênis"
+          SITE_URL: "https://noticiasdotenis.shop"
+          POSTS_DIR: "src/content/posts"
+          ARTICLE_FORMAT: "md"
+          DEFAULT_AUTHOR: "Redação Notícias do Tênis"
+          PUBLISH_AS_DRAFT: 'true'
+          MAX_ARTICLES: ${{ github.event.inputs.max_articles || '1' }}
+        run: node scripts/auto-publish.mjs
+
+      - name: Publicar no GitHub (dispara Cloudflare Pages)
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "Noticias do Tenis Bot"
+            git config user.email "bot@noticiasdotenis.shop"
+            git add "src/content/posts" "scripts/published-urls.json"
+            git commit -m "chore(blog): novo artigo automatico $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push origin main
+          else
+            echo "Nenhum artigo novo encontrado nesta execução."
+          fi
