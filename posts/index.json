@@ -1,1 +1,17 @@
-
+[
+  {
+    "id": "bem-vindo-noticias-do-tenis",
+    "slug": "bem-vindo-ao-noticias-do-tenis",
+    "title": "Bem-vindo ao Notícias do Tênis: cobertura diária do circuito ATP, WTA e tênis brasileiro",
+    "excerpt": "A nova casa digital para acompanhar resultados, calendário dos Grand Slams, destaques do tênis brasileiro e análises diretas de cada torneio.",
+    "metaDescription": "Acompanhe notícias de tênis, torneios ATP, WTA, Grand Slams e destaques dos tenistas brasileiros no Notícias do Tênis.",
+    "category": "Circuito",
+    "tags": ["ATP", "WTA", "Grand Slams", "Brasileiros"],
+    "author": "Redação Notícias do Tênis",
+    "date": "2026-12-22T12:00:00.000Z",
+    "readingMinutes": 2,
+    "draft": false,
+    "sourceUrl": null,
+    "contentMarkdown": "O **Notícias do Tênis** está oficialmente no ar diretamente na infraestrutura global da Cloudflare.\n\n## O que você encontra por aqui\n- Cobertura das principais semanas dos circuitos **ATP** e **WTA**.\n- Prévia e acompanhamento dos quatro **Grand Slams**: Australian Open, Roland Garros, Wimbledon e US Open.\n- Espaço dedicado aos **tenistas brasileiros** em torneios internacionais e Challengers.\n- Artigos objetivos e pensados para leitura rápida no celular e no computador.\n\n## Próximos passos\nAssim que a automação do GitHub Actions rodar pela primeira vez, os novos artigos serão adicionados automaticamente à capa deste site."
+  }
+]
