@@ -1,6 +1,6 @@
 // scripts/auto-publish.mjs
-// Zero-dependency Node.js 22 script for Cloudflare Pages + GitHub Actions
-// Domain: https://noticiasdotenis.shop
+// Zero-dependency Node.js 22 script para o blog completo na Cloudflare Pages
+// Atualiza posts/index.json (consumido pelo index.html) e sitemap.xml automaticamente.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,6 +39,8 @@ const FEEDS = [
 
 const CATEGORIES = ["ATP","WTA","Grand Slams","Brasileiros","Equipamentos"];
 const HISTORY_FILE = path.resolve('scripts/published-urls.json');
+const INDEX_FILE = path.resolve('posts/index.json');
+const SITEMAP_FILE = path.resolve('sitemap.xml');
 
 function decodeEntities(str = '') {
   return str
@@ -51,6 +53,10 @@ function decodeEntities(str = '') {
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function escapeXml(str = '') {
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 function parseRssItems(xml, sourceName, fallbackCategory) {
@@ -88,10 +94,10 @@ function slugify(value) {
     .slice(0, 72);
 }
 
-function loadHistory() {
-  if (!fs.existsSync(HISTORY_FILE)) return [];
+function loadJsonArray(filePath) {
+  if (!fs.existsSync(filePath)) return [];
   try {
-    const parsed = JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf8'));
+    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
@@ -101,6 +107,30 @@ function loadHistory() {
 function saveHistory(urls) {
   fs.mkdirSync(path.dirname(HISTORY_FILE), { recursive: true });
   fs.writeFileSync(HISTORY_FILE, JSON.stringify(urls.slice(-500), null, 2) + '\n', 'utf8');
+}
+
+function saveSitemap(posts) {
+  const today = new Date().toISOString().slice(0, 10);
+  const urls = [
+    '<url><loc>' + escapeXml(SITE_URL + '/') + '</loc><lastmod>' + today + '</lastmod><priority>1.0</priority></url>',
+    ...posts
+      .filter((p) => !p.draft && p.slug)
+      .slice(0, 200)
+      .map(
+        (p) =>
+          '<url><loc>' +
+          escapeXml(SITE_URL + '/#/artigo/' + p.slug) +
+          '</loc><lastmod>' +
+          escapeXml(String(p.date || today).slice(0, 10)) +
+          '</lastmod></url>',
+      ),
+  ];
+  const xml =
+    '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  ' +
+    urls.join('\n  ') +
+    '\n</urlset>\n';
+  fs.writeFileSync(SITEMAP_FILE, xml, 'utf8');
 }
 
 async function generateArticle(item) {
@@ -120,7 +150,7 @@ async function generateArticle(item) {
         'Não invente placares, declarações ou estatísticas que não estejam na pauta. ' +
         'Escolha uma categoria da lista: ' + CATEGORIES.join(', ') + '.',
       input:
-        'Transforme esta pauta em um artigo pronto para publicação em Markdown (com subtítulos H2, parágrafos objetivos e conclusão):\n' +
+        'Transforme esta pauta em um artigo pronto para publicação em Markdown (com subtítulos ##, parágrafos objetivos e conclusão):\n' +
         'Título da pauta: ' + item.title + '\n' +
         'Fonte: ' + item.source + '\n' +
         'Resumo: ' + (item.description || 'Sem resumo adicional.') + '\n' +
@@ -158,65 +188,67 @@ async function generateArticle(item) {
   return JSON.parse(text);
 }
 
-function writeArticleFile(article, sourceItem) {
+function buildRecord(article, sourceItem) {
   const now = new Date();
   const dateIso = now.toISOString();
-  const datePrefix = dateIso.slice(0, 10);
   const safeSlug = slugify(article.slug || article.title) || 'artigo-' + now.getTime();
   const words = String(article.bodyMarkdown || '').trim().split(/\s+/).filter(Boolean).length;
   const readingMinutes = Math.max(1, Math.round(words / 200));
 
+  return {
+    id: dateIso.slice(0, 10) + '-' + safeSlug,
+    slug: safeSlug,
+    title: article.title,
+    excerpt: article.excerpt,
+    metaDescription: article.metaDescription,
+    category: article.category || CATEGORIES[0],
+    tags: Array.isArray(article.tags) ? article.tags : [],
+    author: DEFAULT_AUTHOR,
+    date: dateIso,
+    readingMinutes,
+    draft: PUBLISH_AS_DRAFT,
+    sourceTitle: sourceItem.title,
+    sourceUrl: sourceItem.link,
+    contentMarkdown: String(article.bodyMarkdown || '').trim(),
+  };
+}
+
+function writeIndividualFile(record) {
+  if (ARTICLE_FORMAT === 'json') return null;
   fs.mkdirSync(POSTS_DIR, { recursive: true });
-  const targetPath = path.join(POSTS_DIR, datePrefix + '-' + safeSlug + '.' + ARTICLE_FORMAT);
-
-  if (ARTICLE_FORMAT === 'json') {
-    const payload = {
-      title: article.title,
-      slug: safeSlug,
-      description: article.metaDescription,
-      excerpt: article.excerpt,
-      category: article.category,
-      tags: article.tags,
-      author: DEFAULT_AUTHOR,
-      date: dateIso,
-      readingMinutes,
-      draft: PUBLISH_AS_DRAFT,
-      sourceTitle: sourceItem.title,
-      sourceUrl: sourceItem.link,
-      contentMarkdown: article.bodyMarkdown,
-    };
-    fs.writeFileSync(targetPath, JSON.stringify(payload, null, 2) + '\n', 'utf8');
-    return targetPath;
-  }
-
-  const tagsYaml = '[' + (article.tags || []).map((t) => JSON.stringify(String(t))).join(', ') + ']';
+  const datePrefix = record.date.slice(0, 10);
+  const targetPath = path.join(POSTS_DIR, datePrefix + '-' + record.slug + '.' + ARTICLE_FORMAT);
+  const tagsYaml = '[' + record.tags.map((t) => JSON.stringify(String(t))).join(', ') + ']';
   const markdown = [
     '---',
-    'title: ' + JSON.stringify(String(article.title || '')),
-    'slug: ' + JSON.stringify(safeSlug),
-    'description: ' + JSON.stringify(String(article.metaDescription || article.excerpt || '')),
-    'excerpt: ' + JSON.stringify(String(article.excerpt || '')),
-    'category: ' + JSON.stringify(String(article.category || CATEGORIES[0])),
+    'title: ' + JSON.stringify(String(record.title)),
+    'slug: ' + JSON.stringify(record.slug),
+    'description: ' + JSON.stringify(String(record.metaDescription || record.excerpt)),
+    'excerpt: ' + JSON.stringify(String(record.excerpt)),
+    'category: ' + JSON.stringify(String(record.category)),
     'tags: ' + tagsYaml,
-    'author: ' + JSON.stringify(DEFAULT_AUTHOR),
-    'date: ' + JSON.stringify(dateIso),
-    'readingTime: "' + readingMinutes + ' min"',
-    'draft: ' + (PUBLISH_AS_DRAFT ? 'true' : 'false'),
-    'sourceUrl: ' + JSON.stringify(sourceItem.link),
+    'author: ' + JSON.stringify(record.author),
+    'date: ' + JSON.stringify(record.date),
+    'readingTime: "' + record.readingMinutes + ' min"',
+    'draft: ' + (record.draft ? 'true' : 'false'),
+    'sourceUrl: ' + JSON.stringify(record.sourceUrl),
     '---',
     '',
-    String(article.bodyMarkdown || '').trim(),
+    record.contentMarkdown,
     '',
   ].join('\n');
-
   fs.writeFileSync(targetPath, markdown, 'utf8');
   return targetPath;
 }
 
 async function main() {
-  const history = new Set(loadHistory());
-  const candidates = [];
+  const history = new Set(loadJsonArray(HISTORY_FILE));
+  const posts = loadJsonArray(INDEX_FILE);
+  for (const p of posts) {
+    if (p && p.sourceUrl) history.add(p.sourceUrl);
+  }
 
+  const candidates = [];
   for (const feed of FEEDS) {
     try {
       const res = await fetch(feed.url, {
@@ -237,15 +269,23 @@ async function main() {
     return;
   }
 
+  const newRecords = [];
   for (const item of fresh) {
     console.log('Gerando artigo para:', item.title);
     const generated = await generateArticle(item);
-    const filePath = writeArticleFile(generated, item);
+    const record = buildRecord(generated, item);
+    newRecords.push(record);
+    writeIndividualFile(record);
     history.add(item.link);
-    console.log('Salvo em:', filePath);
+    console.log('Artigo pronto:', record.slug);
   }
 
+  const updatedPosts = [...newRecords, ...posts].slice(0, 120);
+  fs.mkdirSync(path.dirname(INDEX_FILE), { recursive: true });
+  fs.writeFileSync(INDEX_FILE, JSON.stringify(updatedPosts, null, 2) + '\n', 'utf8');
+  saveSitemap(updatedPosts);
   saveHistory(Array.from(history));
+  console.log('posts/index.json e sitemap.xml atualizados com sucesso!');
 }
 
 main().catch((err) => {
