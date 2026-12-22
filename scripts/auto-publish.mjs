@@ -133,6 +133,41 @@ function saveSitemap(posts) {
   fs.writeFileSync(SITEMAP_FILE, xml, 'utf8');
 }
 
+function extractInteractionText(data) {
+  if (!data || typeof data !== 'object') return '';
+  if (typeof data.output_text === 'string' && data.output_text.trim()) {
+    return data.output_text.trim();
+  }
+  const chunks = [];
+  if (Array.isArray(data.steps)) {
+    for (const step of data.steps) {
+      if (step && step.type === 'model_output' && Array.isArray(step.content)) {
+        for (const block of step.content) {
+          if (block && block.type === 'text' && typeof block.text === 'string') {
+            chunks.push(block.text);
+          }
+        }
+      }
+    }
+  }
+  if (chunks.length === 0 && Array.isArray(data.outputs)) {
+    for (const item of data.outputs) {
+      if (item && item.type === 'text' && typeof item.text === 'string') {
+        chunks.push(item.text);
+      }
+    }
+  }
+  return chunks.join('').trim();
+}
+
+function parseArticleJson(raw) {
+  const cleaned = raw
+    .replace(/^\s*```(?:json)?\s*/i, '')
+    .replace(/\s*```\s*$/i, '')
+    .trim();
+  return JSON.parse(cleaned);
+}
+
 async function generateArticle(item) {
   const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
@@ -143,6 +178,7 @@ async function generateArticle(item) {
     body: JSON.stringify({
       model: 'gemini-helium',
       store: false,
+      generation_config: { thinking_level: 'low' },
       system_instruction:
         'Você é editor-chefe do blog ' + SITE_NAME + ' (' + SITE_URL + '). ' +
         "Tom jornalístico informativo, claro e envolvente em português do Brasil, ideal para leitores apaixonados por tênis." + ' ' +
@@ -181,11 +217,13 @@ async function generateArticle(item) {
   }
 
   const data = await response.json();
-  const text = data.output_text || '';
+  const text = extractInteractionText(data);
   if (!text) {
-    throw new Error('A Gemini API retornou resposta vazia.');
+    throw new Error(
+      'A Gemini API retornou resposta vazia. Campos recebidos: ' + Object.keys(data || {}).join(', ') + ' | status: ' + (data?.status || 'desconhecido'),
+    );
   }
-  return JSON.parse(text);
+  return parseArticleJson(text);
 }
 
 function buildRecord(article, sourceItem) {
