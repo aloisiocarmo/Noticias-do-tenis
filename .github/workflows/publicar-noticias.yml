@@ -2,7 +2,7 @@ name: Publicar artigos — Notícias do Tênis
 
 on:
   schedule:
-    - cron: '0 11,21 * * *' # 08h e 18h no horário de Brasília
+    - cron: '0 10,16,23 * * *' # 08h e 18h no horário de Brasília
   workflow_dispatch:
     inputs:
       max_articles:
