@@ -322,18 +322,86 @@
       text-align: center;
       color: var(--muted);
     }
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin: 20px 0 24px;
+    }
+    .info-card {
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .info-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.96rem;
+      color: var(--ink);
+    }
+    .info-card p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--accent);
+      color: #fff !important;
+      text-decoration: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: background 150ms ease;
+    }
+    .cta-btn:hover { background: var(--accent-hover); }
+    .legal-note {
+      font-size: 0.84rem;
+      color: #64748b;
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+    }
     footer {
       border-top: 1px solid var(--line);
       background: var(--surface);
-      padding: 20px 0;
-      font-size: 0.82rem;
+      padding: 26px 0;
+      font-size: 0.84rem;
       color: var(--muted);
     }
     .footer-inner {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 14px;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+    .footer-links a {
+      text-decoration: none;
+      color: var(--muted);
+      font-weight: 500;
+      transition: color 150ms ease;
+    }
+    .footer-links a:hover { color: var(--accent); text-decoration: underline; }
+    .footer-meta {
+      width: 100%;
+      padding-top: 12px;
+      border-top: 1px solid #f1f5f9;
+      font-size: 0.78rem;
+      color: #64748b;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
     }
     @media (max-width: 720px) {
       .search-input { display: none; }
@@ -357,8 +425,17 @@
 
   <footer>
     <div class="container footer-inner">
-      <span>© 2026 Notícias do Tênis</span>
-      <span>https://noticiasdotenis.shop · Hospedado na Cloudflare</span>
+      <strong>Notícias do Tênis</strong>
+      <nav class="footer-links" aria-label="Páginas institucionais">
+        <a href="#/sobre">Sobre</a>
+        <a href="#/contato">Contato</a>
+        <a href="#/privacidade">Política de Privacidade</a>
+        <a href="#/termos">Termos de Uso</a>
+      </nav>
+      <div class="footer-meta">
+        <span>© 2026 Notícias do Tênis. Todos os direitos reservados.</span>
+        <span>https://noticiasdotenis.shop · Jornalismo e análises de tênis</span>
+      </div>
     </div>
   </footer>
 
@@ -458,6 +535,106 @@
       renderNav();
       const app = document.getElementById('app');
       const hash = decodeURIComponent(location.hash || '#/');
+
+      const institutionalPages = {
+        '#/sobre': {
+          title: 'Sobre o Notícias do Tênis',
+          kicker: 'Institucional · Quem somos',
+          lead: 'Portal independente dedicado à cobertura diária dos circuitos ATP, WTA, Grand Slams e tênis brasileiro.',
+          body:
+            '<h2>Nossa missão editorial</h2>' +
+            '<p>O <strong>Notícias do Tênis</strong> nasceu com o propósito de oferecer ao torcedor brasileiro uma leitura clara, aprofundada e confiável sobre o tênis mundial. Reunimos os principais acontecimentos das quadras com análises técnicas, contexto de temporada e visão prática de cada torneio.</p>' +
+            '<h2>O que cobrimos</h2>' +
+            '<ul>' +
+              '<li><strong>Circuitos ATP e WTA:</strong> acompanhamento semanal dos torneios 250, 500, Masters 1000 e Finals.</li>' +
+              '<li><strong>Grand Slams:</strong> especiais, chaves, análises de piso e panorama completo de Australian Open, Roland Garros, Wimbledon e US Open.</li>' +
+              '<li><strong>Tênis Brasileiro:</strong> trajetória dos atletas do Brasil em simples, duplas e no circuito Challenger.</li>' +
+              '<li><strong>Bastidores e análise:</strong> tática, preparo físico, evolução do equipamento e perspectivas da temporada.</li>' +
+            '</ul>' +
+            '<h2>Compromisso com a qualidade e transparência</h2>' +
+            '<p>Nosso conteúdo é produzido por <strong>Redação Notícias do Tênis</strong> com foco em originalidade, clareza e respeito aos fatos reportados por fontes reconhecidas do esporte. Sempre que uma pauta tem origem em notícias públicas do circuito, indicamos a referência correspondente ao final do artigo. Não publicamos placares fictícios nem declarações não confirmadas.</p>' +
+            '<p>Novas edições são publicadas diariamente em horários regulares — às <strong>07h, 13h e 20h (horário de Brasília)</strong> — para manter você atualizado antes, durante e depois das rodadas.</p>' +
+            '<h2>Fale com a redação</h2>' +
+            '<p>Tem sugestões de pauta, correções ou interesse em parcerias? Acesse nossa página de <a href="#/contato">Contato</a> ou escreva diretamente para <a href="mailto:contato@noticiasdotenis.shop">contato@noticiasdotenis.shop</a>.</p>',
+        },
+        '#/contato': {
+          title: 'Contato',
+          kicker: 'Institucional · Redação',
+          lead: 'Canal direto com a equipe do Notícias do Tênis para leitores, assessorias, correções e solicitações de privacidade.',
+          body:
+            '<p>Valorizamos o diálogo aberto com nossa audiência. Utilize o e-mail oficial abaixo para falar com a nossa equipe:</p>' +
+            '<p><a class="cta-btn" href="mailto:contato@noticiasdotenis.shop">Enviar e-mail para contato@noticiasdotenis.shop</a></p>' +
+            '<div class="info-grid">' +
+              '<div class="info-card"><h3>Sugestões de pauta</h3><p>Envie temas, torneios, jogadores ou histórias do tênis brasileiro que você gostaria de ver analisados aqui.</p></div>' +
+              '<div class="info-card"><h3>Correções e atualizações</h3><p>Encontrou alguma informação desatualizada ou erro de digitação? Informe o título do artigo para revisarmos com prioridade.</p></div>' +
+              '<div class="info-card"><h3>Parcerias e publicidade</h3><p>Propostas comerciais, patrocínios editoriais e oportunidades de colaboração com marcas ligadas ao esporte.</p></div>' +
+              '<div class="info-card"><h3>Privacidade e LGPD</h3><p>Dúvidas sobre cookies, anúncios ou exercício de direitos previstos na Lei Geral de Proteção de Dados (Lei nº 13.709/2018).</p></div>' +
+            '</div>' +
+            '<h2>Prazo de atendimento</h2>' +
+            '<p>Respondemos às mensagens recebidas em até <strong>48 horas úteis</strong>, de segunda a sexta-feira.</p>' +
+            '<p class="legal-note">Para conhecer como tratamos dados e cookies de navegação, consulte nossa <a href="#/privacidade">Política de Privacidade</a> e nossos <a href="#/termos">Termos de Uso</a>.</p>',
+        },
+        '#/privacidade': {
+          title: 'Política de Privacidade',
+          kicker: 'Legal · Transparência e LGPD',
+          lead: 'Saiba como o Notícias do Tênis (https://noticiasdotenis.shop) coleta, utiliza e protege as informações dos seus visitantes.',
+          body:
+            '<p>A privacidade dos nossos leitores é prioridade para o <strong>Notícias do Tênis</strong>. Esta Política de Privacidade descreve de forma clara quais dados podem ser tratados durante sua navegação e como você pode exercer seus direitos conforme a <strong>Lei Geral de Proteção de Dados (LGPD — Lei nº 13.709/2018)</strong>.</p>' +
+            '<h2>1. Informações coletadas automaticamente</h2>' +
+            '<p>Ao acessar nosso site, servidores e serviços de infraestrutura (como a Cloudflare) podem registrar informações técnicas padrão, como endereço IP, tipo de navegador, dispositivo, idioma, páginas visitadas e horário de acesso. Esses dados são usados exclusivamente para segurança, estabilidade e desempenho do site.</p>' +
+            '<h2>2. Cookies e publicidade (Google AdSense)</h2>' +
+            '<p>O <strong>Notícias do Tênis</strong> poderá exibir anúncios de terceiros, incluindo o <strong>Google AdSense</strong>, para manter a produção de conteúdo gratuita.</p>' +
+            '<ul>' +
+              '<li>Fornecedores terceiros, incluindo o <strong>Google</strong>, utilizam cookies para veicular anúncios com base em visitas anteriores do usuário a este ou a outros sites na internet.</li>' +
+              '<li>O uso de cookies de publicidade permite que o Google e seus parceiros exibam anúncios mais relevantes com base na navegação do usuário.</li>' +
+              '<li>Você pode desativar a publicidade personalizada a qualquer momento acessando as <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">Configurações de Anúncios do Google</a> ou o portal <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer">aboutads.info</a>.</li>' +
+              '<li>Para mais detalhes sobre como o Google trata dados em sites parceiros, consulte a <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Política de Privacidade do Google</a>.</li>' +
+            '</ul>' +
+            '<h2>3. Como gerenciar ou bloquear cookies</h2>' +
+            '<p>Você pode desativar ou remover cookies diretamente nas configurações do seu navegador (Chrome, Safari, Firefox, Edge ou navegadores móveis). Note que o bloqueio de determinados cookies pode afetar a experiência de exibição de alguns recursos.</p>' +
+            '<h2>4. Dados enviados voluntariamente</h2>' +
+            '<p>Quando você entra em contato conosco por e-mail (<a href="mailto:contato@noticiasdotenis.shop">contato@noticiasdotenis.shop</a>), utilizamos seu nome e endereço de e-mail apenas para responder à sua solicitação, sem comercializar ou ceder suas informações a terceiros.</p>' +
+            '<h2>5. Seus direitos conforme a LGPD</h2>' +
+            '<p>Você tem o direito de solicitar confirmação da existência de tratamento, acesso, correção de dados incompletos ou desatualizados, anonimização, bloqueio ou eliminação de dados pessoais, bem como revogação de consentimento, quando aplicável.</p>' +
+            '<h2>6. Links externos e segurança</h2>' +
+            '<p>Nossos artigos podem incluir links para fontes externas de notícias ou sites oficiais de torneios. Não nos responsabilizamos pelas práticas de privacidade de sites de terceiros. Toda a navegação no Notícias do Tênis ocorre sob conexão criptografada (HTTPS).</p>' +
+            '<h2>7. Alterações e contato</h2>' +
+            '<p>Esta política pode ser atualizada periodicamente para refletir mudanças legais ou operacionais. Em caso de dúvidas sobre privacidade, escreva para <a href="mailto:contato@noticiasdotenis.shop">contato@noticiasdotenis.shop</a>.</p>' +
+            '<p class="legal-note">Última atualização: ' + new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date()) + '.</p>',
+        },
+        '#/termos': {
+          title: 'Termos de Uso',
+          kicker: 'Legal · Condições de navegação',
+          lead: 'Regras e diretrizes para utilização dos conteúdos e serviços disponibilizados pelo Notícias do Tênis.',
+          body:
+            '<p>Ao acessar e navegar pelo <strong>Notícias do Tênis</strong> (https://noticiasdotenis.shop), você concorda com os termos e condições descritos abaixo.</p>' +
+            '<h2>1. Finalidade informativa</h2>' +
+            '<p>Todo o conteúdo publicado neste portal — incluindo notícias, análises técnicas, colunas e guias — possui caráter exclusivamente informativo e jornalístico sobre o esporte tênis. Não oferecemos recomendações financeiras ou de apostas.</p>' +
+            '<h2>2. Propriedade intelectual</h2>' +
+            '<p>Os textos originais, análises, identidade visual e organização editorial do Notícias do Tênis são protegidos por direitos autorais. É permitida a citação breve com link de atribuição para a fonte original; a reprodução integral sem autorização prévia não é permitida.</p>' +
+            '<h2>3. Precisão e fontes externas</h2>' +
+            '<p>Trabalhamos continuamente para manter as informações precisas e atualizadas. Ainda assim, calendários, chaves e resultados esportivos podem sofrer alterações pelos organizadores oficiais (ATP, WTA, ITF e Grand Slams). Links externos são fornecidos apenas para conveniência e transparência.</p>' +
+            '<h2>4. Alterações nos termos</h2>' +
+            '<p>Reservamo-nos o direito de atualizar estes Termos de Uso a qualquer momento. Recomendamos consultar esta página periodicamente.</p>' +
+            '<p class="legal-note">Dúvidas sobre estes termos podem ser encaminhadas para <a href="mailto:contato@noticiasdotenis.shop">contato@noticiasdotenis.shop</a>.</p>',
+        },
+      };
+
+      if (institutionalPages[hash]) {
+        const page = institutionalPages[hash];
+        document.title = page.title + ' — Notícias do Tênis';
+        app.innerHTML =
+          '<article class="article-shell">' +
+            '<button class="back-btn" id="back-home">← Voltar para notícias</button>' +
+            '<div class="meta"><span>' + page.kicker + '</span></div>' +
+            '<h1>' + page.title + '</h1>' +
+            '<p class="article-lead">' + page.lead + '</p>' +
+            '<div class="article-body">' + page.body + '</div>' +
+          '</article>';
+        document.getElementById('back-home').addEventListener('click', () => { location.hash = '#/'; });
+        window.scrollTo(0, 0);
+        return;
+      }
 
       if (hash.startsWith('#/artigo/')) {
         const slug = hash.replace('#/artigo/', '').trim();
@@ -609,7 +786,7 @@
 
     document.getElementById('search-input').addEventListener('input', (e) => {
       currentQuery = e.target.value || '';
-      if (location.hash.startsWith('#/artigo/')) location.hash = '#/';
+      if (location.hash && location.hash !== '#/') location.hash = '#/';
       render();
     });
     window.addEventListener('hashchange', render);
