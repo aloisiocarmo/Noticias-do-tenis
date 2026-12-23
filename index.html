@@ -250,6 +250,24 @@
       display: block;
       background: #0f172a;
     }
+    .article-inline-figure {
+      margin: 30px 0;
+      padding: 0;
+    }
+    .article-inline-figure img {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      border-radius: 12px;
+      display: block;
+      background: #0f172a;
+    }
+    .article-inline-figure figcaption {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: #64748b;
+      text-align: center;
+    }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -478,33 +496,63 @@
       return out;
     }
 
-    function renderMarkdown(md) {
+    function safeImageSrc(raw) {
+      const s = String(raw || '').trim();
+      if (/^\.\/assets\/[a-zA-Z0-9._-]+$/.test(s) || /^\/api\/assets\/[a-zA-Z0-9._-]+$/.test(s)) return s;
+      return safeUrl(s);
+    }
+
+    function renderMarkdown(md, articleTitle) {
       const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
-      const html = [];
+      const blocks = [];
+      let hasInlineImage = false;
       let i = 0;
       while (i < lines.length) {
         const line = lines[i].trim();
         if (!line) { i++; continue; }
-        if (line.startsWith('### ')) { html.push('<h3>' + renderInlineMd(line.slice(4)) + '</h3>'); i++; continue; }
-        if (line.startsWith('## ')) { html.push('<h2>' + renderInlineMd(line.slice(3)) + '</h2>'); i++; continue; }
-        if (line.startsWith('# ')) { html.push('<h2>' + renderInlineMd(line.slice(2)) + '</h2>'); i++; continue; }
+        const imgMatch = line.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+        if (imgMatch) {
+          const src = safeImageSrc(imgMatch[2]);
+          if (src) {
+            hasInlineImage = true;
+            const alt = esc(imgMatch[1] || articleTitle || 'Imagem do artigo');
+            blocks.push({
+              type: 'img',
+              html: '<figure class="article-inline-figure"><img src="' + esc(src) + '" alt="' + alt + '" loading="lazy" onerror="this.parentNode.style.display=\'none\'" />' + (imgMatch[1] ? '<figcaption>' + alt + '</figcaption>' : '') + '</figure>',
+            });
+          }
+          i++;
+          continue;
+        }
+        if (line.startsWith('### ')) { blocks.push({ type: 'h3', html: '<h3>' + renderInlineMd(line.slice(4)) + '</h3>' }); i++; continue; }
+        if (line.startsWith('## ')) { blocks.push({ type: 'h2', html: '<h2>' + renderInlineMd(line.slice(3)) + '</h2>' }); i++; continue; }
+        if (line.startsWith('# ')) { blocks.push({ type: 'h2', html: '<h2>' + renderInlineMd(line.slice(2)) + '</h2>' }); i++; continue; }
         if (/^[-*]\s+/.test(line)) {
           const items = [];
           while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
             items.push('<li>' + renderInlineMd(lines[i].trim().replace(/^[-*]\s+/, '')) + '</li>');
             i++;
           }
-          html.push('<ul>' + items.join('') + '</ul>');
+          blocks.push({ type: 'ul', html: '<ul>' + items.join('') + '</ul>' });
           continue;
         }
         const para = [];
-        while (i < lines.length && lines[i].trim() && !lines[i].trim().startsWith('#') && !/^[-*]\s+/.test(lines[i].trim())) {
+        while (i < lines.length && lines[i].trim() && !lines[i].trim().startsWith('#') && !/^[-*]\s+/.test(lines[i].trim()) && !/^!\[([^\]]*)\]\(([^)]+)\)$/.test(lines[i].trim())) {
           para.push(lines[i].trim());
           i++;
         }
-        html.push('<p>' + renderInlineMd(para.join(' ')) + '</p>');
+        blocks.push({ type: 'p', html: '<p>' + renderInlineMd(para.join(' ')) + '</p>' });
       }
-      return html.join('');
+      if (!hasInlineImage && blocks.length >= 4) {
+        const h2Indices = blocks.reduce((acc, b, idx) => (b.type === 'h2' && idx >= 2 ? acc.concat(idx) : acc), []);
+        const insertAt = h2Indices.length > 0 ? h2Indices[Math.floor(h2Indices.length / 2)] : Math.floor(blocks.length / 2);
+        const caption = 'Raquete e bolas na linha de base em quadra de saibro · Notícias do Tênis';
+        blocks.splice(insertAt, 0, {
+          type: 'img',
+          html: '<figure class="article-inline-figure"><img src="./assets/raquete-saibro.jpg" alt="' + esc(articleTitle || 'Raquete e bolas de tênis em quadra de saibro') + '" loading="lazy" onerror="this.parentNode.style.display=\'none\'" /><figcaption>' + caption + '</figcaption></figure>',
+        });
+      }
+      return blocks.map(b => b.html).join('');
     }
 
     function renderNav() {
@@ -658,7 +706,7 @@
             '<h1>' + esc(post.title) + '</h1>' +
             '<p class="article-lead">' + esc(post.excerpt || '') + '</p>' +
             '<img class="article-cover" src="./assets/quadra-noite.jpg" alt="' + esc(post.title) + '" onerror="this.style.display=\'none\'" />' +
-            '<div class="article-body">' + renderMarkdown(post.contentMarkdown || '') + '</div>' +
+            '<div class="article-body">' + renderMarkdown(post.contentMarkdown || '', post.title) + '</div>' +
             (src ? '<p style="margin-top:24px;font-size:0.84rem;color:#64748b;">Referência: <a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">abrir fonte original</a></p>' : '') +
           '</article>';
         document.getElementById('back-home').addEventListener('click', () => { location.hash = '#/'; });
