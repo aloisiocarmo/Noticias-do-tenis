@@ -169,61 +169,80 @@ function parseArticleJson(raw) {
 }
 
 async function generateArticle(item) {
-  const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': GEMINI_API_KEY,
-    },
-    body: JSON.stringify({
-      model: 'gemini-helium',
-      store: false,
-      generation_config: { thinking_level: 'low' },
-      system_instruction:
-        'Você é editor-chefe do blog ' + SITE_NAME + ' (' + SITE_URL + '). ' +
-        "Tom jornalístico informativo, claro e envolvente em português do Brasil, ideal para leitores apaixonados por tênis." + ' ' +
-        'Escreva um artigo 100% original em português do Brasil baseado APENAS nos fatos presentes na pauta recebida. ' +
-        'Não invente placares, declarações ou estatísticas que não estejam na pauta. ' +
-        'Escolha uma categoria da lista: ' + CATEGORIES.join(', ') + '.',
-      input:
-        'Transforme esta pauta em um artigo pronto para publicação em Markdown (com subtítulos ##, parágrafos objetivos e conclusão):\n' +
-        'Título da pauta: ' + item.title + '\n' +
-        'Fonte: ' + item.source + '\n' +
-        'Resumo: ' + (item.description || 'Sem resumo adicional.') + '\n' +
-        'Data de referência: ' + (item.pubDate || new Date().toISOString()),
-      response_format: {
-        type: 'text',
-        mime_type: 'application/json',
-        schema: {
-          type: 'object',
-          properties: {
-            title: { type: 'string' },
-            slug: { type: 'string' },
-            excerpt: { type: 'string' },
-            metaDescription: { type: 'string' },
-            category: { type: 'string' },
-            tags: { type: 'array', items: { type: 'string' } },
-            bodyMarkdown: { type: 'string' },
-          },
-          required: ['title', 'slug', 'excerpt', 'metaDescription', 'category', 'tags', 'bodyMarkdown'],
-        },
+  const attempts = [
+    { model: 'gemini-helium', waitMs: 0 },
+    { model: 'gemini-helium', waitMs: 3000 },
+    { model: 'gemini-3.5-flash-lite', waitMs: 5000 },
+  ];
+
+  let lastError = null;
+  for (const attempt of attempts) {
+    if (attempt.waitMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, attempt.waitMs));
+    }
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': GEMINI_API_KEY,
       },
-    }),
-  });
+      body: JSON.stringify({
+        model: attempt.model,
+        store: false,
+        generation_config: { thinking_level: attempt.model === 'gemini-3.5-flash-lite' ? 'minimal' : 'low' },
+        system_instruction:
+          'Você é editor-chefe do blog ' + SITE_NAME + ' (' + SITE_URL + '). ' +
+          "Tom jornalístico informativo, claro e envolvente em português do Brasil, ideal para leitores apaixonados por tênis." + ' ' +
+          'Escreva um artigo 100% original em português do Brasil baseado APENAS nos fatos presentes na pauta recebida. ' +
+          'Não invente placares, declarações ou estatísticas que não estejam na pauta. ' +
+          'Escolha uma categoria da lista: ' + CATEGORIES.join(', ') + '.',
+        input:
+          'Transforme esta pauta em um artigo pronto para publicação em Markdown (com subtítulos ##, parágrafos objetivos e conclusão):\n' +
+          'Título da pauta: ' + item.title + '\n' +
+          'Fonte: ' + item.source + '\n' +
+          'Resumo: ' + (item.description || 'Sem resumo adicional.') + '\n' +
+          'Data de referência: ' + (item.pubDate || new Date().toISOString()),
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              title: { type: 'string' },
+              slug: { type: 'string' },
+              excerpt: { type: 'string' },
+              metaDescription: { type: 'string' },
+              category: { type: 'string' },
+              tags: { type: 'array', items: { type: 'string' } },
+              bodyMarkdown: { type: 'string' },
+            },
+            required: ['title', 'slug', 'excerpt', 'metaDescription', 'category', 'tags', 'bodyMarkdown'],
+          },
+        },
+      }),
+    });
 
-  if (!response.ok) {
-    const errText = await response.text();
-    throw new Error('Falha na Gemini API (' + response.status + '): ' + errText.slice(0, 300));
-  }
+    if (!response.ok) {
+      const errText = await response.text();
+      lastError = new Error('Falha na Gemini API (' + response.status + ', ' + attempt.model + '): ' + errText.slice(0, 300));
+      if (response.status === 503 || response.status === 429 || response.status >= 500) {
+        console.warn('Tentativa temporariamente indisponível (' + response.status + ' em ' + attempt.model + '), tentando novamente...');
+        continue;
+      }
+      throw lastError;
+    }
 
-  const data = await response.json();
-  const text = extractInteractionText(data);
-  if (!text) {
-    throw new Error(
-      'A Gemini API retornou resposta vazia. Campos recebidos: ' + Object.keys(data || {}).join(', ') + ' | status: ' + (data?.status || 'desconhecido'),
-    );
+    const data = await response.json();
+    const text = extractInteractionText(data);
+    if (!text) {
+      lastError = new Error(
+        'A Gemini API retornou resposta vazia. Campos recebidos: ' + Object.keys(data || {}).join(', ') + ' | status: ' + (data?.status || 'desconhecido'),
+      );
+      continue;
+    }
+    return parseArticleJson(text);
   }
-  return parseArticleJson(text);
+  throw lastError || new Error('Não foi possível gerar o artigo após múltiplas tentativas.');
 }
 
 function buildRecord(article, sourceItem) {
