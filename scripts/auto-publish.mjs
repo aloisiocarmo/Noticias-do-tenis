@@ -191,17 +191,29 @@ async function generateArticle(item) {
         store: false,
         generation_config: { thinking_level: attempt.model === 'gemini-3.5-flash-lite' ? 'minimal' : 'low' },
         system_instruction:
-          'Você é editor-chefe do blog ' + SITE_NAME + ' (' + SITE_URL + '). ' +
+          'Você é editor-chefe do blog esportivo ' + SITE_NAME + ' (' + SITE_URL + '). ' +
           "Tom jornalístico informativo, claro e envolvente em português do Brasil, ideal para leitores apaixonados por tênis." + ' ' +
-          'Escreva um artigo 100% original em português do Brasil baseado APENAS nos fatos presentes na pauta recebida. ' +
-          'Não invente placares, declarações ou estatísticas que não estejam na pauta. ' +
+          'Escreva um artigo jornalístico completo, aprofundado e 100% original em português do Brasil, com extensão OBRIGATÓRIA entre 2.000 e 2.500 palavras no campo bodyMarkdown. ' +
+          'Baseie os fatos da notícia APENAS na pauta recebida: nunca invente placares exatos, declarações entre aspas, datas ou estatísticas específicas que não estejam na pauta. ' +
+          'Para alcançar a profundidade editorial de 2.000 a 2.500 palavras de forma útil e sem enrolação, contextualize o tema com análise técnica e tática da modalidade, funcionamento do circuito, impacto na temporada, características de piso/preparo físico, perspectiva histórica geral do tênis moderno, próximos passos para o torcedor e uma seção de perguntas frequentes (FAQ). ' +
+          'Não repita o título principal como # H1 no corpo do texto. Use subtítulos ## e ###, parágrafos fluidos (3 a 5 linhas) e listas com marcadores quando ajudar a escaneabilidade. ' +
           'Escolha uma categoria da lista: ' + CATEGORIES.join(', ') + '.',
         input:
-          'Transforme esta pauta em um artigo pronto para publicação em Markdown (com subtítulos ##, parágrafos objetivos e conclusão):\n' +
+          'Transforme esta pauta em uma reportagem/análise longa e aprofundada em Markdown, com OBRIGATORIAMENTE entre 2.000 e 2.500 palavras em bodyMarkdown:\n' +
           'Título da pauta: ' + item.title + '\n' +
           'Fonte: ' + item.source + '\n' +
           'Resumo: ' + (item.description || 'Sem resumo adicional.') + '\n' +
-          'Data de referência: ' + (item.pubDate || new Date().toISOString()),
+          'Data de referência: ' + (item.pubDate || new Date().toISOString()) + '\n\n' +
+          'Siga esta estrutura editorial obrigatória (sem repetir o título principal como H1):\n' +
+          '1. Introdução contextualizada (200 a 250 palavras)\n' +
+          '2. ## O que aconteceu e os detalhes centrais da pauta (250 a 300 palavras)\n' +
+          '3. ## Contexto no circuito e impacto na temporada (300 a 350 palavras)\n' +
+          '4. ## Análise técnica e tática (300 a 350 palavras)\n' +
+          '5. ## Cenário histórico e evolução do tênis moderno (250 a 300 palavras)\n' +
+          '6. ## Repercussão e o que observar daqui para frente (250 a 300 palavras)\n' +
+          '7. ## Perguntas frequentes (FAQ) — 4 a 5 dúvidas com ### (250 a 300 palavras)\n' +
+          '8. ## Conclusão (150 a 200 palavras)\n\n' +
+          'Revise mentalmente antes de responder para garantir que bodyMarkdown tenha no mínimo 2.000 palavras e no máximo 2.500 palavras, sem frases repetitivas e sem inventar fatos não confirmados na pauta.',
         response_format: {
           type: 'text',
           mime_type: 'application/json',
@@ -334,7 +346,8 @@ async function main() {
     newRecords.push(record);
     writeIndividualFile(record);
     history.add(item.link);
-    console.log('Artigo pronto:', record.slug);
+    const wordCount = record.contentMarkdown.trim().split(/\s+/).filter(Boolean).length;
+    console.log('Artigo pronto:', record.slug, '(' + wordCount + ' palavras)');
   }
 
   const updatedPosts = [...newRecords, ...posts].slice(0, 120);
