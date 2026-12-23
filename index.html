@@ -268,6 +268,45 @@
       color: #64748b;
       text-align: center;
     }
+    .related-section {
+      margin-top: 36px;
+      padding-top: 26px;
+      border-top: 1px solid var(--line);
+    }
+    .related-section h2 {
+      margin: 0 0 16px;
+      font-size: 1.12rem;
+      color: var(--ink);
+    }
+    .related-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+    .related-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #f8fafc;
+      text-decoration: none;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+    .related-card:hover {
+      border-color: var(--accent);
+      background: #ffffff;
+    }
+    .related-card strong {
+      display: block;
+      font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+      font-size: 0.94rem;
+      line-height: 1.35;
+      color: var(--ink);
+      margin-top: 4px;
+    }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -692,6 +731,31 @@
           return;
         }
         const src = post.sourceUrl ? safeUrl(post.sourceUrl) : null;
+        const related = allPosts
+          .filter(p => !p.draft && p.slug && p.slug !== post.slug)
+          .sort((a, b) => {
+            const aSame = (a.category || '').toLowerCase() === (post.category || '').toLowerCase() ? 1 : 0;
+            const bSame = (b.category || '').toLowerCase() === (post.category || '').toLowerCase() ? 1 : 0;
+            if (aSame !== bSame) return bSame - aSame;
+            return (Date.parse(b.date || '') || 0) - (Date.parse(a.date || '') || 0);
+          })
+          .slice(0, 3);
+        const relatedHtml = related.length
+          ? '<section class="related-section" aria-label="Leia também">' +
+              '<h2>Leia também</h2>' +
+              '<div class="related-grid">' +
+                related.map(r =>
+                  '<a class="related-card" href="#/artigo/' + encodeURIComponent(r.slug) + '">' +
+                    '<div>' +
+                      '<div class="meta"><span>' + esc(r.category || 'Tênis') + '</span><span>·</span><span>' + esc(formatDate(r.date)) + '</span></div>' +
+                      '<strong>' + esc(r.title) + '</strong>' +
+                    '</div>' +
+                    '<span class="read-link">Ler artigo →</span>' +
+                  '</a>'
+                ).join('') +
+              '</div>' +
+            '</section>'
+          : '';
         document.title = post.title + ' — Notícias do Tênis';
         app.innerHTML =
           '<article class="article-shell">' +
@@ -708,6 +772,7 @@
             '<img class="article-cover" src="./assets/quadra-noite.jpg" alt="' + esc(post.title) + '" onerror="this.style.display=\'none\'" />' +
             '<div class="article-body">' + renderMarkdown(post.contentMarkdown || '', post.title) + '</div>' +
             (src ? '<p style="margin-top:24px;font-size:0.84rem;color:#64748b;">Referência: <a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">abrir fonte original</a></p>' : '') +
+            relatedHtml +
           '</article>';
         document.getElementById('back-home').addEventListener('click', () => { location.hash = '#/'; });
         window.scrollTo(0, 0);
