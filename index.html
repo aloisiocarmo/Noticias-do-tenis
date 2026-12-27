@@ -268,6 +268,39 @@
       color: #64748b;
       text-align: center;
     }
+    .affiliate-box {
+      margin-top: 32px;
+      padding: 22px 24px;
+      border: 1px solid #bbf7d0;
+      border-radius: 12px;
+      background: #f0fdf4;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .affiliate-kicker {
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+    }
+    .affiliate-box h3 {
+      margin: 0;
+      font-size: 1.08rem;
+      color: var(--ink);
+    }
+    .affiliate-box p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: #334155;
+      line-height: 1.5;
+    }
+    .affiliate-note {
+      font-size: 0.76rem !important;
+      color: #64748b !important;
+    }
     .related-section {
       margin-top: 36px;
       padding-top: 26px;
@@ -756,6 +789,16 @@
               '</div>' +
             '</section>'
           : '';
+        const AFFILIATE_URL = 'https://nameless-thunder-996a.aloisiodocarmo.workers.dev';
+        const affiliateHtml = AFFILIATE_URL
+          ? '<aside class="affiliate-box" aria-label="Recomendação de parceiro">' +
+              '<span class="affiliate-kicker">Recomendação do Notícias do Tênis</span>' +
+              '<h3>Confira nossa seleção especial para fãs de tênis</h3>' +
+              '<p>Equipamentos, acessórios e ofertas selecionadas para quem acompanha e pratica o esporte.</p>' +
+              '<a class="cta-btn" href="' + esc(AFFILIATE_URL) + '" target="_blank" rel="sponsored noopener noreferrer">Ver ofertas e recomendações →</a>' +
+              '<p class="affiliate-note">Link de parceiro: podemos receber uma pequena comissão sem custo extra para você.</p>' +
+            '</aside>'
+          : '';
         document.title = post.title + ' — Notícias do Tênis';
         app.innerHTML =
           '<article class="article-shell">' +
@@ -772,6 +815,7 @@
             '<img class="article-cover" src="./assets/quadra-noite.jpg" alt="' + esc(post.title) + '" onerror="this.style.display=\'none\'" />' +
             '<div class="article-body">' + renderMarkdown(post.contentMarkdown || '', post.title) + '</div>' +
             (src ? '<p style="margin-top:24px;font-size:0.84rem;color:#64748b;">Referência: <a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">abrir fonte original</a></p>' : '') +
+            affiliateHtml +
             relatedHtml +
           '</article>';
         document.getElementById('back-home').addEventListener('click', () => { location.hash = '#/'; });
