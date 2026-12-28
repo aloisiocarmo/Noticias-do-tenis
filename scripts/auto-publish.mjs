@@ -41,6 +41,10 @@ const CATEGORIES = ["ATP","WTA","Grand Slams","Brasileiros","Equipamentos"];
 const HISTORY_FILE = path.resolve('scripts/published-urls.json');
 const INDEX_FILE = path.resolve('posts/index.json');
 const SITEMAP_FILE = path.resolve('sitemap.xml');
+const ROBOTS_FILE = path.resolve('robots.txt');
+const ARTICLES_DIR = path.resolve('artigos');
+const CONTACT_EMAIL = 'carmoaloisio@gmail.com';
+const AFFILIATE_URL = 'https://nameless-thunder-996a.aloisiodocarmo.workers.dev';
 
 function decodeEntities(str = '') {
   return str
@@ -109,21 +113,353 @@ function saveHistory(urls) {
   fs.writeFileSync(HISTORY_FILE, JSON.stringify(urls.slice(-500), null, 2) + '\n', 'utf8');
 }
 
+function escapeHtml(str = '') {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function safeLinkUrl(raw) {
+  try {
+    const u = new URL(String(raw || '').trim());
+    return (u.protocol === 'https:' || u.protocol === 'http:') ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function safeImageSrc(raw) {
+  const s = String(raw || '').trim();
+  if (/^\.\.\/\.\.\/assets\/[a-zA-Z0-9._-]+$/.test(s) || /^\.\/assets\/[a-zA-Z0-9._-]+$/.test(s)) return s;
+  return safeLinkUrl(s);
+}
+
+function formatPtDate(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).format(d);
+}
+
+function renderInlineMd(text) {
+  let out = escapeHtml(text);
+  out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  out = out.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label, href) => {
+    const clean = safeLinkUrl(href.replace(/&amp;/g, '&'));
+    return clean ? '<a href="' + escapeHtml(clean) + '" target="_blank" rel="noopener noreferrer">' + label + '</a>' : label;
+  });
+  return out;
+}
+
+function renderMarkdownStatic(md, articleTitle) {
+  const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+  const blocks = [];
+  let hasInlineImage = false;
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i].trim();
+    if (!line) { i++; continue; }
+    const imgMatch = line.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    if (imgMatch) {
+      const src = safeImageSrc(imgMatch[2]);
+      if (src) {
+        hasInlineImage = true;
+        const alt = escapeHtml(imgMatch[1] || articleTitle || 'Imagem do artigo');
+        blocks.push({
+          type: 'img',
+          html: '<figure class="article-inline-figure"><img src="' + escapeHtml(src) + '" alt="' + alt + '" loading="lazy" onerror="this.parentNode.style.display=\'none\'" />' + (imgMatch[1] ? '<figcaption>' + alt + '</figcaption>' : '') + '</figure>',
+        });
+      }
+      i++;
+      continue;
+    }
+    if (line.startsWith('### ')) { blocks.push({ type: 'h3', html: '<h3>' + renderInlineMd(line.slice(4)) + '</h3>' }); i++; continue; }
+    if (line.startsWith('## ')) { blocks.push({ type: 'h2', html: '<h2>' + renderInlineMd(line.slice(3)) + '</h2>' }); i++; continue; }
+    if (line.startsWith('# ')) { blocks.push({ type: 'h2', html: '<h2>' + renderInlineMd(line.slice(2)) + '</h2>' }); i++; continue; }
+    if (/^[-*]\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+        items.push('<li>' + renderInlineMd(lines[i].trim().replace(/^[-*]\s+/, '')) + '</li>');
+        i++;
+      }
+      blocks.push({ type: 'ul', html: '<ul>' + items.join('') + '</ul>' });
+      continue;
+    }
+    const para = [];
+    while (i < lines.length && lines[i].trim() && !lines[i].trim().startsWith('#') && !/^[-*]\s+/.test(lines[i].trim()) && !/^!\[([^\]]*)\]\(([^)]+)\)$/.test(lines[i].trim())) {
+      para.push(lines[i].trim());
+      i++;
+    }
+    blocks.push({ type: 'p', html: '<p>' + renderInlineMd(para.join(' ')) + '</p>' });
+  }
+  if (!hasInlineImage && blocks.length >= 4) {
+    const h2Indices = blocks.reduce((acc, b, idx) => (b.type === 'h2' && idx >= 2 ? acc.concat(idx) : acc), []);
+    const insertAt = h2Indices.length > 0 ? h2Indices[Math.floor(h2Indices.length / 2)] : Math.floor(blocks.length / 2);
+    blocks.splice(insertAt, 0, {
+      type: 'img',
+      html: '<figure class="article-inline-figure"><img src="../../assets/raquete-saibro.jpg" alt="' + escapeHtml(articleTitle || 'Raquete e bolas de tênis em quadra de saibro') + '" loading="lazy" onerror="this.parentNode.style.display=\'none\'" /><figcaption>Raquete e bolas na linha de base em quadra de saibro · ' + escapeHtml(SITE_NAME) + '</figcaption></figure>',
+    });
+  }
+  return blocks.map((b) => b.html).join('\n');
+}
+
+function renderStaticPageShell({ title, description, canonicalUrl, ogType, ogImage, jsonLd, bodyHtml }) {
+  const safeSite = escapeHtml(SITE_NAME);
+  const safeSiteUrl = escapeHtml(SITE_URL);
+  const safeTitle = escapeHtml(title);
+  const safeDesc = escapeHtml(description || 'Cobertura diária de tênis: ATP, WTA, Grand Slams e tenistas brasileiros.');
+  const safeCanonical = escapeHtml(canonicalUrl);
+  const safeOgImage = escapeHtml(ogImage || (SITE_URL + '/assets/quadra-noite.jpg'));
+  const jsonLdScript = jsonLd
+    ? '\n  <script type="application/ld+json">' + JSON.stringify(jsonLd).replace(/</g, '\\u003c') + '</script>'
+    : '';
+  return '<!doctype html>\n' +
+    '<html lang="pt-BR">\n<head>\n' +
+    '  <meta charset="UTF-8" />\n' +
+    '  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n' +
+    '  <title>' + safeTitle + '</title>\n' +
+    '  <meta name="description" content="' + safeDesc + '" />\n' +
+    '  <link rel="canonical" href="' + safeCanonical + '" />\n' +
+    '  <meta property="og:title" content="' + safeTitle + '" />\n' +
+    '  <meta property="og:description" content="' + safeDesc + '" />\n' +
+    '  <meta property="og:type" content="' + escapeHtml(ogType || 'article') + '" />\n' +
+    '  <meta property="og:url" content="' + safeCanonical + '" />\n' +
+    '  <meta property="og:image" content="' + safeOgImage + '" />\n' +
+    '  <meta name="twitter:card" content="summary_large_image" />\n' +
+    '  <meta name="twitter:title" content="' + safeTitle + '" />\n' +
+    '  <meta name="twitter:description" content="' + safeDesc + '" />' + jsonLdScript + '\n' +
+    '  <link rel="preconnect" href="https://fonts.googleapis.com" />\n' +
+    '  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />\n' +
+    '  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />\n' +
+    '  <style>' +
+      ':root{--bg:#f6f7f8;--surface:#fff;--ink:#0f172a;--muted:#475569;--line:#e2e8f0;--accent:#14532d;--accent-hover:#0f3f22}' +
+      '*{box-sizing:border-box}body{margin:0;font-family:"DM Sans",ui-sans-serif,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased}' +
+      'h1,h2,h3,.brand{font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;letter-spacing:-0.02em}a{color:inherit}' +
+      '.container{max-width:1120px;margin:0 auto;padding:0 20px}' +
+      'header{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}' +
+      '.header-inner{height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px}' +
+      '.brand{font-size:1.125rem;font-weight:700;text-decoration:none;white-space:nowrap}' +
+      '.nav-link{text-decoration:none;color:var(--muted);font-size:0.86rem;font-weight:500;padding:6px 12px;border-radius:8px}.nav-link:hover{background:#f1f5f9;color:var(--ink)}' +
+      'main{padding:32px 0 64px;min-height:70vh}' +
+      '.article-shell{max-width:760px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:32px}' +
+      '.back-btn{display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;color:var(--ink);text-decoration:none;padding:8px 14px;border-radius:8px;font-size:0.84rem;font-weight:500;margin-bottom:22px}.back-btn:hover{background:#e2e8f0}' +
+      '.meta{font-size:0.78rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px;align-items:center}' +
+      '.article-shell h1{font-size:clamp(1.6rem,3vw,2.2rem);line-height:1.22;margin:10px 0 12px}' +
+      '.article-lead{font-size:1.05rem;color:var(--muted);margin:0 0 24px}' +
+      '.article-cover{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;margin:18px 0 22px;display:block;background:#0f172a}' +
+      '.article-body{border-top:1px solid var(--line);padding-top:22px;font-size:1rem;color:#1e293b}' +
+      '.article-body h2{font-size:1.35rem;margin:28px 0 10px;color:var(--ink)}' +
+      '.article-body h3{font-size:1.12rem;margin:22px 0 8px;color:var(--ink)}' +
+      '.article-body p{margin:0 0 14px}.article-body ul,.article-body ol{margin:0 0 16px;padding-left:22px}.article-body li{margin-bottom:6px}.article-body a{color:var(--accent)}' +
+      '.article-inline-figure{margin:30px 0;padding:0}.article-inline-figure img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;display:block;background:#0f172a}' +
+      '.article-inline-figure figcaption{margin-top:8px;font-size:0.8rem;color:#64748b;text-align:center}' +
+      '.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:20px 0 24px}' +
+      '.info-card{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:16px 18px}.info-card h3{margin:0 0 6px;font-size:0.96rem}.info-card p{margin:0;font-size:0.88rem;color:var(--muted)}' +
+      '.cta-btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#fff!important;text-decoration:none;padding:10px 18px;border-radius:10px;font-size:0.9rem;font-weight:600}.cta-btn:hover{background:var(--accent-hover)}' +
+      '.legal-note{font-size:0.84rem;color:#64748b;margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}' +
+      '.affiliate-box{margin-top:32px;padding:22px 24px;border:1px solid #bbf7d0;border-radius:12px;background:#f0fdf4;display:flex;flex-direction:column;align-items:flex-start;gap:10px}' +
+      '.affiliate-kicker{font-size:0.76rem;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent)}' +
+      '.affiliate-box h3{margin:0;font-size:1.08rem;color:var(--ink)}.affiliate-box p{margin:0;font-size:0.92rem;color:#334155;line-height:1.5}' +
+      '.affiliate-note{font-size:0.76rem!important;color:#64748b!important}' +
+      '.related-section{margin-top:36px;padding-top:26px;border-top:1px solid var(--line)}.related-section h2{margin:0 0 16px;font-size:1.12rem}' +
+      '.related-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}' +
+      '.related-card{display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:16px;border:1px solid var(--line);border-radius:12px;background:#f8fafc;text-decoration:none;transition:border-color 150ms,background 150ms}' +
+      '.related-card:hover{border-color:var(--accent);background:#fff}.related-card strong{display:block;font-family:"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;font-size:0.94rem;line-height:1.35;color:var(--ink);margin-top:4px}' +
+      '.read-link{font-size:0.82rem;font-weight:600;color:var(--accent)}' +
+      'footer{border-top:1px solid var(--line);background:var(--surface);padding:26px 0;font-size:0.84rem;color:var(--muted)}' +
+      '.footer-inner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}' +
+      '.footer-links{display:flex;flex-wrap:wrap;align-items:center;gap:16px}.footer-links a{text-decoration:none;color:var(--muted);font-weight:500}.footer-links a:hover{color:var(--accent);text-decoration:underline}' +
+      '.footer-meta{width:100%;padding-top:12px;border-top:1px solid #f1f5f9;font-size:0.78rem;color:#64748b;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}' +
+      '@media(max-width:720px){.article-shell{padding:22px 18px}}' +
+    '</style>\n</head>\n<body>\n' +
+    '  <header><div class="container header-inner"><a href="/" class="brand">' + safeSite + '</a><a href="/" class="nav-link">Todas as notícias</a></div></header>\n' +
+    '  <main class="container">' + bodyHtml + '</main>\n' +
+    '  <footer><div class="container footer-inner"><strong>' + safeSite + '</strong>' +
+      '<nav class="footer-links" aria-label="Páginas institucionais">' +
+        '<a href="/sobre/">Sobre</a><a href="/contato/">Contato</a><a href="/privacidade/">Política de Privacidade</a><a href="/termos/">Termos de Uso</a>' +
+      '</nav>' +
+      '<div class="footer-meta"><span>© ' + new Date().getFullYear() + ' ' + safeSite + '. Todos os direitos reservados.</span><span>' + safeSiteUrl + ' · Jornalismo e análises de tênis</span></div>' +
+    '</div></footer>\n</body>\n</html>\n';
+}
+
+function saveStaticArticles(posts) {
+  const published = posts.filter((p) => !p.draft && p.slug);
+  let count = 0;
+  for (const post of published) {
+    const safeSlug = slugify(post.slug || post.title);
+    if (!safeSlug) continue;
+    const outDir = path.join(ARTICLES_DIR, safeSlug);
+    fs.mkdirSync(outDir, { recursive: true });
+    const canonicalUrl = SITE_URL + '/artigos/' + encodeURIComponent(safeSlug) + '/';
+    const src = post.sourceUrl ? safeLinkUrl(post.sourceUrl) : null;
+    const related = published
+      .filter((p) => p.slug !== post.slug)
+      .sort((a, b) => {
+        const aSame = String(a.category || '').toLowerCase() === String(post.category || '').toLowerCase() ? 1 : 0;
+        const bSame = String(b.category || '').toLowerCase() === String(post.category || '').toLowerCase() ? 1 : 0;
+        if (aSame !== bSame) return bSame - aSame;
+        return (Date.parse(b.date || '') || 0) - (Date.parse(a.date || '') || 0);
+      })
+      .slice(0, 3);
+    const relatedHtml = related.length
+      ? '<section class="related-section" aria-label="Leia também"><h2>Leia também</h2><div class="related-grid">' +
+          related.map((r) => {
+            const rSlug = slugify(r.slug || r.title);
+            return '<a class="related-card" href="/artigos/' + encodeURIComponent(rSlug) + '/">' +
+              '<div><div class="meta"><span>' + escapeHtml(r.category || 'Tênis') + '</span><span>·</span><span>' + escapeHtml(formatPtDate(r.date)) + '</span></div>' +
+              '<strong>' + escapeHtml(r.title) + '</strong></div>' +
+              '<span class="read-link">Ler artigo →</span></a>';
+          }).join('') +
+        '</div></section>'
+      : '';
+    const affiliateHtml = AFFILIATE_URL
+      ? '<aside class="affiliate-box" aria-label="Recomendação de parceiro">' +
+          '<span class="affiliate-kicker">Recomendação do ' + escapeHtml(SITE_NAME) + '</span>' +
+          '<h3>Confira nossa seleção especial para fãs de tênis</h3>' +
+          '<p>Equipamentos, acessórios e ofertas selecionadas para quem acompanha e pratica o esporte.</p>' +
+          '<a class="cta-btn" href="' + escapeHtml(AFFILIATE_URL) + '" target="_blank" rel="sponsored noopener noreferrer">Ver ofertas e recomendações →</a>' +
+          '<p class="affiliate-note">Link de parceiro: podemos receber uma pequena comissão sem custo extra para você.</p>' +
+        '</aside>'
+      : '';
+    const bodyHtml =
+      '<article class="article-shell">' +
+        '<a class="back-btn" href="/">← Voltar para notícias</a>' +
+        '<div class="meta"><span>' + escapeHtml(post.category || 'Tênis') + '</span><span>·</span><span>' + escapeHtml(formatPtDate(post.date)) + '</span><span>·</span><span>' + escapeHtml(post.readingMinutes || 2) + ' min de leitura</span></div>' +
+        '<h1>' + escapeHtml(post.title) + '</h1>' +
+        '<p class="article-lead">' + escapeHtml(post.excerpt || '') + '</p>' +
+        '<img class="article-cover" src="../../assets/quadra-noite.jpg" alt="' + escapeHtml(post.title) + '" onerror="this.style.display=\'none\'" />' +
+        '<div class="article-body">' + renderMarkdownStatic(post.contentMarkdown || '', post.title) + '</div>' +
+        (src ? '<p style="margin-top:24px;font-size:0.84rem;color:#64748b;">Referência: <a href="' + escapeHtml(src) + '" target="_blank" rel="noopener noreferrer">abrir fonte original</a></p>' : '') +
+        affiliateHtml +
+        relatedHtml +
+      '</article>';
+    const jsonLd = {
+      '@context': 'https://schema.org',
+      '@type': 'NewsArticle',
+      headline: String(post.title || ''),
+      description: String(post.metaDescription || post.excerpt || ''),
+      datePublished: post.date || new Date().toISOString(),
+      dateModified: post.date || new Date().toISOString(),
+      image: [SITE_URL + '/assets/quadra-noite.jpg'],
+      author: { '@type': 'Organization', name: String(post.author || DEFAULT_AUTHOR) },
+      publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL + '/' },
+      mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
+    };
+    const html = renderStaticPageShell({
+      title: String(post.title || SITE_NAME) + ' — ' + SITE_NAME,
+      description: String(post.metaDescription || post.excerpt || ''),
+      canonicalUrl,
+      ogType: 'article',
+      ogImage: SITE_URL + '/assets/quadra-noite.jpg',
+      jsonLd,
+      bodyHtml,
+    });
+    fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf8');
+    count++;
+  }
+  console.log('Páginas HTML geradas em artigos/:', count);
+}
+
+function saveInstitutionalPages() {
+  const updatedStr = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }).format(new Date());
+  const pages = [
+    {
+      dir: 'sobre',
+      title: 'Sobre o ' + SITE_NAME,
+      desc: 'Conheça a missão editorial, a cobertura de ATP, WTA, Grand Slams e tênis brasileiro do ' + SITE_NAME + '.',
+      kicker: 'Institucional · Quem somos',
+      lead: 'Portal independente dedicado à cobertura diária dos circuitos ATP, WTA, Grand Slams e tênis brasileiro.',
+      body:
+        '<h2>Nossa missão editorial</h2><p>O <strong>' + escapeHtml(SITE_NAME) + '</strong> nasceu com o propósito de oferecer ao torcedor brasileiro uma leitura clara, aprofundada e confiável sobre o tênis mundial.</p>' +
+        '<h2>O que cobrimos</h2><ul><li><strong>Circuitos ATP e WTA:</strong> acompanhamento semanal dos torneios 250, 500, Masters 1000 e Finals.</li><li><strong>Grand Slams:</strong> Australian Open, Roland Garros, Wimbledon e US Open.</li><li><strong>Tênis Brasileiro:</strong> atletas do Brasil em simples, duplas e Challengers.</li><li><strong>Análises:</strong> tática, preparo físico e bastidores da temporada.</li></ul>' +
+        '<h2>Compromisso com a transparência</h2><p>Conteúdo produzido por <strong>' + escapeHtml(DEFAULT_AUTHOR) + '</strong> com foco em originalidade e respeito aos fatos. Atualizações diárias às <strong>07h, 13h e 20h (Brasília)</strong>.</p>' +
+        '<p>Dúvidas ou sugestões? Acesse <a href="/contato/">Contato</a> ou escreva para <a href="mailto:' + CONTACT_EMAIL + '">' + CONTACT_EMAIL + '</a>.</p>',
+    },
+    {
+      dir: 'contato',
+      title: 'Contato — ' + SITE_NAME,
+      desc: 'Fale com a redação do ' + SITE_NAME + ' para sugestões de pauta, correções, parcerias ou LGPD.',
+      kicker: 'Institucional · Redação',
+      lead: 'Canal direto com a equipe do ' + SITE_NAME + ' para leitores, assessorias, correções e solicitações de privacidade.',
+      body:
+        '<p>Utilize o e-mail oficial abaixo para falar com a nossa equipe:</p>' +
+        '<p><a class="cta-btn" href="mailto:' + CONTACT_EMAIL + '">Enviar e-mail para ' + CONTACT_EMAIL + '</a></p>' +
+        '<div class="info-grid">' +
+          '<div class="info-card"><h3>Sugestões de pauta</h3><p>Envie temas, torneios ou histórias do tênis brasileiro para análise.</p></div>' +
+          '<div class="info-card"><h3>Correções</h3><p>Informe o título do artigo para revisarmos informações com prioridade.</p></div>' +
+          '<div class="info-card"><h3>Parcerias</h3><p>Propostas comerciais e colaborações ligadas ao esporte.</p></div>' +
+          '<div class="info-card"><h3>Privacidade e LGPD</h3><p>Dúvidas sobre cookies, anúncios ou direitos previstos na LGPD.</p></div>' +
+        '</div>' +
+        '<p class="legal-note">Respondemos em até 48 horas úteis. Consulte também nossa <a href="/privacidade/">Política de Privacidade</a> e <a href="/termos/">Termos de Uso</a>.</p>',
+    },
+    {
+      dir: 'privacidade',
+      title: 'Política de Privacidade — ' + SITE_NAME,
+      desc: 'Saiba como o ' + SITE_NAME + ' trata dados pessoais, cookies do Google AdSense e direitos conforme a LGPD.',
+      kicker: 'Legal · Transparência e LGPD',
+      lead: 'Saiba como o ' + SITE_NAME + ' (' + SITE_URL + ') coleta, utiliza e protege informações dos visitantes.',
+      body:
+        '<p>A privacidade dos nossos leitores é prioridade. Esta política segue a <strong>Lei Geral de Proteção de Dados (LGPD — Lei nº 13.709/2018)</strong>.</p>' +
+        '<h2>1. Informações técnicas</h2><p>Serviços de infraestrutura (como a Cloudflare) podem registrar dados técnicos padrão (IP, navegador, horário) para segurança e desempenho.</p>' +
+        '<h2>2. Cookies e publicidade (Google AdSense)</h2><p>Fornecedores terceiros, incluindo o <strong>Google</strong>, utilizam cookies para veicular anúncios com base em visitas anteriores. Você pode desativar anúncios personalizados em <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">Configurações de Anúncios do Google</a> ou <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer">aboutads.info</a>. Veja também a <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Política de Privacidade do Google</a>.</p>' +
+        '<h2>3. Seus direitos (LGPD)</h2><p>Você pode solicitar acesso, correção ou exclusão de dados enviados voluntariamente pelo e-mail <a href="mailto:' + CONTACT_EMAIL + '">' + CONTACT_EMAIL + '</a>.</p>' +
+        '<p class="legal-note">Última atualização: ' + updatedStr + '.</p>',
+    },
+    {
+      dir: 'termos',
+      title: 'Termos de Uso — ' + SITE_NAME,
+      desc: 'Termos e condições de navegação do portal ' + SITE_NAME + '.',
+      kicker: 'Legal · Condições de navegação',
+      lead: 'Regras e diretrizes para utilização dos conteúdos do ' + SITE_NAME + '.',
+      body:
+        '<p>Ao acessar <strong>' + escapeHtml(SITE_NAME) + '</strong> (' + escapeHtml(SITE_URL) + '), você concorda com estes termos.</p>' +
+        '<h2>1. Finalidade informativa</h2><p>Todo o conteúdo possui caráter exclusivamente informativo e jornalístico sobre tênis.</p>' +
+        '<h2>2. Propriedade intelectual</h2><p>Textos originais e organização editorial são protegidos por direitos autorais. É permitida citação breve com link para a fonte.</p>' +
+        '<h2>3. Links externos e afiliados</h2><p>Alguns artigos podem conter links para fontes externas e recomendações de parceiros identificadas de forma transparente.</p>' +
+        '<p class="legal-note">Dúvidas: <a href="mailto:' + CONTACT_EMAIL + '">' + CONTACT_EMAIL + '</a>.</p>',
+    },
+  ];
+  for (const p of pages) {
+    fs.mkdirSync(path.resolve(p.dir), { recursive: true });
+    const html = renderStaticPageShell({
+      title: p.title,
+      description: p.desc,
+      canonicalUrl: SITE_URL + '/' + p.dir + '/',
+      ogType: 'website',
+      bodyHtml:
+        '<article class="article-shell">' +
+          '<a class="back-btn" href="/">← Voltar para notícias</a>' +
+          '<div class="meta"><span>' + p.kicker + '</span></div>' +
+          '<h1>' + escapeHtml(p.title.replace(' — ' + SITE_NAME, '')) + '</h1>' +
+          '<p class="article-lead">' + escapeHtml(p.lead) + '</p>' +
+          '<div class="article-body">' + p.body + '</div>' +
+        '</article>',
+    });
+    fs.writeFileSync(path.resolve(p.dir, 'index.html'), html, 'utf8');
+  }
+}
+
 function saveSitemap(posts) {
   const today = new Date().toISOString().slice(0, 10);
   const urls = [
-    '<url><loc>' + escapeXml(SITE_URL + '/') + '</loc><lastmod>' + today + '</lastmod><priority>1.0</priority></url>',
+    '<url><loc>' + escapeXml(SITE_URL + '/') + '</loc><lastmod>' + today + '</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>',
     ...posts
       .filter((p) => !p.draft && p.slug)
-      .slice(0, 200)
-      .map(
-        (p) =>
-          '<url><loc>' +
-          escapeXml(SITE_URL + '/#/artigo/' + p.slug) +
+      .slice(0, 500)
+      .map((p) => {
+        const safeSlug = slugify(p.slug || p.title);
+        return '<url><loc>' +
+          escapeXml(SITE_URL + '/artigos/' + encodeURIComponent(safeSlug) + '/') +
           '</loc><lastmod>' +
           escapeXml(String(p.date || today).slice(0, 10)) +
-          '</lastmod></url>',
-      ),
+          '</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>';
+      }),
+    '<url><loc>' + escapeXml(SITE_URL + '/sobre/') + '</loc><lastmod>' + today + '</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>',
+    '<url><loc>' + escapeXml(SITE_URL + '/contato/') + '</loc><lastmod>' + today + '</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>',
+    '<url><loc>' + escapeXml(SITE_URL + '/privacidade/') + '</loc><lastmod>' + today + '</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>',
+    '<url><loc>' + escapeXml(SITE_URL + '/termos/') + '</loc><lastmod>' + today + '</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>',
   ];
   const xml =
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
@@ -131,6 +467,10 @@ function saveSitemap(posts) {
     urls.join('\n  ') +
     '\n</urlset>\n';
   fs.writeFileSync(SITEMAP_FILE, xml, 'utf8');
+}
+
+function saveRobotsTxt() {
+  fs.writeFileSync(ROBOTS_FILE, 'User-agent: *\nAllow: /\n\nSitemap: ' + SITE_URL + '/sitemap.xml\n', 'utf8');
 }
 
 function extractInteractionText(data) {
@@ -394,29 +734,31 @@ async function main() {
   }
 
   const fresh = candidates.filter((item) => !history.has(item.link)).slice(0, MAX_ARTICLES);
-  if (fresh.length === 0) {
-    console.log('Nenhuma pauta inédita encontrada nos feeds.');
-    return;
-  }
-
   const newRecords = [];
-  for (const item of fresh) {
-    console.log('Gerando artigo para:', item.title);
-    const generated = await generateArticle(item);
-    const record = buildRecord(generated, item);
-    newRecords.push(record);
-    writeIndividualFile(record);
-    history.add(item.link);
-    const wordCount = record.contentMarkdown.trim().split(/\s+/).filter(Boolean).length;
-    console.log('Artigo pronto:', record.slug, '(' + wordCount + ' palavras)');
+  if (fresh.length === 0) {
+    console.log('Nenhuma pauta inédita encontrada nos feeds. Atualizando páginas HTML e sitemap existentes.');
+  } else {
+    for (const item of fresh) {
+      console.log('Gerando artigo para:', item.title);
+      const generated = await generateArticle(item);
+      const record = buildRecord(generated, item);
+      newRecords.push(record);
+      writeIndividualFile(record);
+      history.add(item.link);
+      const wordCount = countWords(record.contentMarkdown);
+      console.log('Artigo pronto:', record.slug, '(' + wordCount + ' palavras)');
+    }
   }
 
   const updatedPosts = [...newRecords, ...posts].slice(0, 120);
   fs.mkdirSync(path.dirname(INDEX_FILE), { recursive: true });
   fs.writeFileSync(INDEX_FILE, JSON.stringify(updatedPosts, null, 2) + '\n', 'utf8');
+  saveStaticArticles(updatedPosts);
+  saveInstitutionalPages();
   saveSitemap(updatedPosts);
+  saveRobotsTxt();
   saveHistory(Array.from(history));
-  console.log('posts/index.json e sitemap.xml atualizados com sucesso!');
+  console.log('Páginas HTML, posts/index.json, sitemap.xml e robots.txt atualizados com sucesso!');
 }
 
 main().catch((err) => {
