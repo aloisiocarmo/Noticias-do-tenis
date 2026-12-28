@@ -9,6 +9,7 @@
   <meta property="og:description" content="Cobertura diária de tênis: ATP, WTA, Grand Slams e tenistas brasileiros." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://noticiasdotenis.shop/" />
+  <link rel="canonical" href="https://noticiasdotenis.shop/" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
@@ -517,10 +518,10 @@
     <div class="container footer-inner">
       <strong>Notícias do Tênis</strong>
       <nav class="footer-links" aria-label="Páginas institucionais">
-        <a href="#/sobre">Sobre</a>
-        <a href="#/contato">Contato</a>
-        <a href="#/privacidade">Política de Privacidade</a>
-        <a href="#/termos">Termos de Uso</a>
+        <a href="./sobre/">Sobre</a>
+        <a href="./contato/">Contato</a>
+        <a href="./privacidade/">Política de Privacidade</a>
+        <a href="./termos/">Termos de Uso</a>
       </nav>
       <div class="footer-meta">
         <span>© 2026 Notícias do Tênis. Todos os direitos reservados.</span>
@@ -778,7 +779,7 @@
               '<h2>Leia também</h2>' +
               '<div class="related-grid">' +
                 related.map(r =>
-                  '<a class="related-card" href="#/artigo/' + encodeURIComponent(r.slug) + '">' +
+                  '<a class="related-card" href="' + (EMBEDDED_PREVIEW ? ('#/artigo/' + encodeURIComponent(r.slug)) : ('./artigos/' + encodeURIComponent(r.slug) + '/')) + '">' +
                     '<div>' +
                       '<div class="meta"><span>' + esc(r.category || 'Tênis') + '</span><span>·</span><span>' + esc(formatDate(r.date)) + '</span></div>' +
                       '<strong>' + esc(r.title) + '</strong>' +
@@ -869,6 +870,7 @@
       }
 
       const [featured, ...rest] = list;
+      const articleHref = (slug) => EMBEDDED_PREVIEW ? ('#/artigo/' + encodeURIComponent(slug)) : ('./artigos/' + encodeURIComponent(slug) + '/');
       const heroHtml =
         '<section class="hero" data-slug="' + esc(featured.slug) + '">' +
           courtSvg +
@@ -886,7 +888,7 @@
             '<p class="hero-desc">' + esc(featured.excerpt || '') + '</p>' +
             '<p class="hero-sub">Cobertura completa de ATP, WTA, Grand Slams e tênis brasileiro — atualizações diárias direto na sua tela.</p>' +
             '<div class="hero-actions">' +
-              '<button type="button" class="hero-btn" data-slug="' + esc(featured.slug) + '">Ler matéria completa →</button>' +
+              '<a class="hero-btn" style="text-decoration:none" href="' + articleHref(featured.slug) + '">Ler matéria completa →</a>' +
               '<span class="hero-note">Edições às 07h, 13h e 20h · Brasília</span>' +
             '</div>' +
           '</div>' +
@@ -894,7 +896,7 @@
 
       const gridHtml = rest.length
         ? '<h2 class="section-title">Últimas notícias</h2><section class="grid">' + rest.map(post =>
-            '<article class="card" data-slug="' + esc(post.slug) + '">' +
+            '<a class="card" style="text-decoration:none;color:inherit" href="' + articleHref(post.slug) + '">' +
               '<div>' +
                 '<div class="meta">' +
                   '<span>' + esc(post.category || 'Tênis') + '</span>' +
@@ -905,15 +907,17 @@
                 '<p>' + esc(post.excerpt || '') + '</p>' +
               '</div>' +
               '<span class="read-link">Ler artigo →</span>' +
-            '</article>'
+            '</a>'
           ).join('') + '</section>'
         : '';
 
       app.innerHTML = heroHtml + stripHtml + gridHtml;
-      app.querySelectorAll('[data-slug]').forEach(el => {
+      app.querySelectorAll('.hero[data-slug]').forEach(el => {
         el.addEventListener('click', (e) => {
-          e.stopPropagation();
-          location.hash = '#/artigo/' + encodeURIComponent(el.dataset.slug);
+          if (e.target.closest('a')) return;
+          const target = articleHref(el.dataset.slug);
+          if (EMBEDDED_PREVIEW) location.hash = target;
+          else location.href = target;
         });
       });
       app.querySelectorAll('[data-jump-cat]').forEach(btn => {
