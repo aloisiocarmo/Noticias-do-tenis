@@ -935,10 +935,10 @@
         return;
       }
       try {
-        const res = await fetch('./posts/index.json', { cache: 'no-store' });
+        const res = await fetch('./posts/index.json?v=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
-        allPosts = Array.isArray(data) ? data : [];
+        allPosts = (Array.isArray(data) ? data : []).slice().sort((a, b) => (Date.parse(b.date || '') || 0) - (Date.parse(a.date || '') || 0));
       } catch (err) {
         allPosts = [];
       }
