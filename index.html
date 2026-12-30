@@ -269,6 +269,32 @@
       color: #64748b;
       text-align: center;
     }
+    .official-refs {
+      margin-top: 26px;
+      padding: 16px 20px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+    .official-refs strong {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+    .official-refs ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .official-refs li { margin-bottom: 4px; }
+    .official-refs a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .official-refs a:hover { text-decoration: underline; }
     .affiliate-box {
       margin-top: 32px;
       padding: 22px 24px;
@@ -800,6 +826,31 @@
               '<p class="affiliate-note">Link de parceiro: podemos receber uma pequena comissão sem custo extra para você.</p>' +
             '</aside>'
           : '';
+        const OFFICIAL_REFS = [
+          { id: 'atp', label: 'ATP Tour — Site oficial', url: 'https://www.atptour.com/', keys: ['atp', 'djokovic', 'alcaraz', 'sinner', 'zverev', 'masters', 'finals'] },
+          { id: 'wta', label: 'WTA — Site oficial', url: 'https://www.wtatennis.com/', keys: ['wta', 'bia haddad', 'sabalenka', 'swiatek', 'gauff', 'feminino'] },
+          { id: 'ausopen', label: 'Australian Open — Site oficial', url: 'https://ausopen.com/', keys: ['australian open', 'melbourne', 'brisbane', 'adelaide', 'australia', 'austrália'] },
+          { id: 'rg', label: 'Roland Garros — Site oficial', url: 'https://www.rolandgarros.com/', keys: ['roland garros', 'paris', 'saibro'] },
+          { id: 'wimbledon', label: 'Wimbledon — Site oficial', url: 'https://www.wimbledon.com/', keys: ['wimbledon', 'londres', 'grama'] },
+          { id: 'usopen', label: 'US Open — Site oficial', url: 'https://www.usopen.org/', keys: ['us open', 'nova york', 'new york'] },
+          { id: 'cbt', label: 'CBT — Confederação Brasileira de Tênis', url: 'https://cbt-tenis.com.br/', keys: ['brasil', 'brasileir', 'fonseca', 'bia haddad', 'cbt', 'copa davis'] },
+          { id: 'itf', label: 'ITF — Federação Internacional de Tênis', url: 'https://www.itftennis.com/', keys: ['itf', 'challenger', 'juvenil', 'copa davis'] },
+        ];
+        const refHay = [post.title, post.category, Array.isArray(post.tags) ? post.tags.join(' ') : '', post.excerpt].join(' ').toLowerCase();
+        const pickedRefs = [];
+        for (const r of OFFICIAL_REFS) {
+          if (r.keys.some(k => refHay.includes(k))) pickedRefs.push(r);
+          if (pickedRefs.length >= 3) break;
+        }
+        for (const d of [OFFICIAL_REFS[0], OFFICIAL_REFS[1], OFFICIAL_REFS[7]]) {
+          if (pickedRefs.length >= 2) break;
+          if (!pickedRefs.some(x => x.id === d.id)) pickedRefs.push(d);
+        }
+        const officialRefsHtml =
+          '<section class="official-refs" aria-label="Fontes e sites oficiais">' +
+            '<strong>Fontes e sites oficiais relacionados</strong>' +
+            '<ul>' + pickedRefs.slice(0, 3).map(r => '<li><a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">' + esc(r.label) + '</a></li>').join('') + '</ul>' +
+          '</section>';
         document.title = post.title + ' — Notícias do Tênis';
         app.innerHTML =
           '<article class="article-shell">' +
@@ -816,6 +867,7 @@
             '<img class="article-cover" src="./assets/quadra-noite.jpg" alt="' + esc(post.title) + '" onerror="this.style.display=\'none\'" />' +
             '<div class="article-body">' + renderMarkdown(post.contentMarkdown || '', post.title) + '</div>' +
             (src ? '<p style="margin-top:24px;font-size:0.84rem;color:#64748b;">Referência: <a href="' + esc(src) + '" target="_blank" rel="noopener noreferrer">abrir fonte original</a></p>' : '') +
+            officialRefsHtml +
             affiliateHtml +
             relatedHtml +
           '</article>';
