@@ -259,6 +259,10 @@ function renderStaticPageShell({ title, description, canonicalUrl, ogType, ogIma
       '.info-card{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:16px 18px}.info-card h3{margin:0 0 6px;font-size:0.96rem}.info-card p{margin:0;font-size:0.88rem;color:var(--muted)}' +
       '.cta-btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#fff!important;text-decoration:none;padding:10px 18px;border-radius:10px;font-size:0.9rem;font-weight:600}.cta-btn:hover{background:var(--accent-hover)}' +
       '.legal-note{font-size:0.84rem;color:#64748b;margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}' +
+      '.official-refs{margin-top:26px;padding:16px 20px;border:1px solid var(--line);border-radius:12px;background:#f8fafc}' +
+      '.official-refs strong{display:block;font-size:0.86rem;color:var(--ink);margin-bottom:8px}' +
+      '.official-refs ul{margin:0;padding-left:18px;font-size:0.86rem;color:var(--muted)}' +
+      '.official-refs li{margin-bottom:4px}.official-refs a{color:var(--accent);text-decoration:none;font-weight:500}.official-refs a:hover{text-decoration:underline}' +
       '.affiliate-box{margin-top:32px;padding:22px 24px;border:1px solid #bbf7d0;border-radius:12px;background:#f0fdf4;display:flex;flex-direction:column;align-items:flex-start;gap:10px}' +
       '.affiliate-kicker{font-size:0.76rem;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--accent)}' +
       '.affiliate-box h3{margin:0;font-size:1.08rem;color:var(--ink)}.affiliate-box p{margin:0;font-size:0.92rem;color:#334155;line-height:1.5}' +
@@ -284,7 +288,38 @@ function renderStaticPageShell({ title, description, canonicalUrl, ogType, ogIma
     '</div></footer>\n</body>\n</html>\n';
 }
 
+const OFFICIAL_TENNIS_REFS = [
+  { id: 'atp', label: 'ATP Tour — Site oficial', url: 'https://www.atptour.com/', keys: ['atp', 'djokovic', 'alcaraz', 'sinner', 'zverev', 'medvedev', 'shelton', 'masters', 'ranking atp', 'finals'] },
+  { id: 'wta', label: 'WTA — Site oficial', url: 'https://www.wtatennis.com/', keys: ['wta', 'bia haddad', 'sabalenka', 'swiatek', 'gauff', 'rybakina', 'feminino', 'ranking wta'] },
+  { id: 'ausopen', label: 'Australian Open — Site oficial', url: 'https://ausopen.com/', keys: ['australian open', 'melbourne', 'brisbane', 'adelaide', 'australia', 'austrália'] },
+  { id: 'rg', label: 'Roland Garros — Site oficial', url: 'https://www.rolandgarros.com/', keys: ['roland garros', 'paris', 'saibro', 'aberto da franca', 'aberto da frança'] },
+  { id: 'wimbledon', label: 'Wimbledon — Site oficial', url: 'https://www.wimbledon.com/', keys: ['wimbledon', 'londres', 'grama', 'all england'] },
+  { id: 'usopen', label: 'US Open — Site oficial', url: 'https://www.usopen.org/', keys: ['us open', 'nova york', 'new york', 'flushing'] },
+  { id: 'cbt', label: 'CBT — Confederação Brasileira de Tênis', url: 'https://cbt-tenis.com.br/', keys: ['brasil', 'brasileir', 'fonseca', 'bia haddad', 'meligeni', 'wild', 'melo', 'stefani', 'guto miguel', 'cbt', 'copa davis'] },
+  { id: 'itf', label: 'ITF — Federação Internacional de Tênis', url: 'https://www.itftennis.com/', keys: ['itf', 'challenger', 'juvenil', 'copa davis', 'billie jean', 'olimp'] },
+];
+
+function getOfficialRefsForPost(post) {
+  const haystack = [post.title, post.category, Array.isArray(post.tags) ? post.tags.join(' ') : '', post.excerpt]
+    .join(' ')
+    .toLowerCase();
+  const matched = [];
+  for (const ref of OFFICIAL_TENNIS_REFS) {
+    if (ref.keys.some((k) => haystack.includes(k))) {
+      matched.push(ref);
+    }
+    if (matched.length >= 3) break;
+  }
+  const defaults = [OFFICIAL_TENNIS_REFS[0], OFFICIAL_TENNIS_REFS[1], OFFICIAL_TENNIS_REFS[7]];
+  for (const d of defaults) {
+    if (matched.length >= 2) break;
+    if (!matched.some((m) => m.id === d.id)) matched.push(d);
+  }
+  return matched.slice(0, 3);
+}
+
 function saveStaticArticles(posts) {
+  fs.mkdirSync(ARTICLES_DIR, { recursive: true });
   const published = posts.filter((p) => !p.draft && p.slug);
   let count = 0;
   for (const post of published) {
@@ -323,6 +358,14 @@ function saveStaticArticles(posts) {
           '<p class="affiliate-note">Link de parceiro: podemos receber uma pequena comissão sem custo extra para você.</p>' +
         '</aside>'
       : '';
+    const officialRefs = getOfficialRefsForPost(post);
+    const officialRefsHtml =
+      '<section class="official-refs" aria-label="Fontes e sites oficiais">' +
+        '<strong>Fontes e sites oficiais relacionados</strong>' +
+        '<ul>' +
+          officialRefs.map((ref) => '<li><a href="' + escapeHtml(ref.url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(ref.label) + '</a></li>').join('') +
+        '</ul>' +
+      '</section>';
     const bodyHtml =
       '<article class="article-shell">' +
         '<a class="back-btn" href="/">← Voltar para notícias</a>' +
@@ -332,6 +375,7 @@ function saveStaticArticles(posts) {
         '<img class="article-cover" src="../../assets/quadra-noite.jpg" alt="' + escapeHtml(post.title) + '" onerror="this.style.display=\'none\'" />' +
         '<div class="article-body">' + renderMarkdownStatic(post.contentMarkdown || '', post.title) + '</div>' +
         (src ? '<p style="margin-top:24px;font-size:0.84rem;color:#64748b;">Referência: <a href="' + escapeHtml(src) + '" target="_blank" rel="noopener noreferrer">abrir fonte original</a></p>' : '') +
+        officialRefsHtml +
         affiliateHtml +
         relatedHtml +
       '</article>';
@@ -577,6 +621,7 @@ async function generateArticle(item) {
     'Baseie os fatos da notícia APENAS na pauta recebida: nunca invente placares exatos, declarações entre aspas, datas ou estatísticas específicas que não estejam na pauta. ' +
     'Para alcançar a profundidade editorial de 2.100 a 2.500 palavras de forma rica e sem enrolação, contextualize o tema com análise técnica e tática da modalidade, funcionamento do circuito, impacto na temporada, características de piso/preparo físico, perspectiva histórica geral do tênis moderno, próximos passos para o torcedor e uma seção de perguntas frequentes (FAQ). ' +
     'Não repita o título principal como # H1 no corpo do texto. Use subtítulos ## e ###, parágrafos densos (4 a 6 linhas cada) e listas com marcadores quando ajudar a escaneabilidade. ' +
+    'Quando fizer sentido citar entidades oficiais (ATP Tour, WTA, ITF, CBT ou Grand Slams), utilize apenas links de páginas iniciais oficiais (ex.: https://www.atptour.com/, https://www.wtatennis.com/, https://www.itftennis.com/, https://cbt-tenis.com.br/) e nunca invente URLs profundas. ' +
     'Escolha uma categoria da lista: ' + CATEGORIES.join(', ') + '.';
 
   const draftInput =
