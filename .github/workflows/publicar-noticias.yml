@@ -39,7 +39,7 @@ jobs:
           POSTS_DIR: "src/content/posts"
           ARTICLE_FORMAT: "md"
           DEFAULT_AUTHOR: "Redação Notícias do Tênis"
-          PUBLISH_AS_DRAFT: 'true'
+          PUBLISH_AS_DRAFT: 'false'
           MAX_ARTICLES: ${{ github.event.inputs.max_articles || '1' }}
         run: node scripts/auto-publish.mjs
 
