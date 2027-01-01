@@ -16,7 +16,7 @@ const SITE_URL = (process.env.SITE_URL || "https://noticiasdotenis.shop").replac
 const POSTS_DIR = process.env.POSTS_DIR || "src/content/posts";
 const ARTICLE_FORMAT = process.env.ARTICLE_FORMAT || "md";
 const DEFAULT_AUTHOR = process.env.DEFAULT_AUTHOR || "Redação Notícias do Tênis";
-const PUBLISH_AS_DRAFT = (process.env.PUBLISH_AS_DRAFT || 'true') === 'true';
+const PUBLISH_AS_DRAFT = (process.env.PUBLISH_AS_DRAFT || 'false') === 'true';
 const MAX_ARTICLES = Math.max(1, Math.min(5, Number(process.env.MAX_ARTICLES || '1') || 1));
 
 const FEEDS = [
