@@ -725,9 +725,20 @@
       return blocks.map(b => b.html).join('');
     }
 
+    function getVisibleCategories() {
+      const published = allPosts.filter(p => !p.draft);
+      if (published.length === 0) return CATEGORIES;
+      const present = new Set(published.map(p => String(p.category || '').trim().toLowerCase()).filter(Boolean));
+      return CATEGORIES.filter(cat => cat === 'Todas' || present.has(cat.toLowerCase()));
+    }
+
     function renderNav() {
+      const visibleCats = getVisibleCategories();
+      if (!visibleCats.includes(currentCategory)) {
+        currentCategory = 'Todas';
+      }
       const nav = document.getElementById('nav-cats');
-      nav.innerHTML = CATEGORIES.map(cat =>
+      nav.innerHTML = visibleCats.map(cat =>
         '<button class="nav-btn ' + (currentCategory === cat ? 'active' : '') + '" data-cat="' + esc(cat) + '">' + esc(cat) + '</button>'
       ).join('');
       nav.querySelectorAll('button').forEach(btn => {
