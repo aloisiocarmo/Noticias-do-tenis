@@ -303,6 +303,16 @@
       display: block;
       background: #0f172a;
     }
+    .article-inline-figure.infographic img {
+      width: min(100%, 720px);
+      height: auto;
+      aspect-ratio: auto;
+      object-fit: contain;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+    }
     .article-inline-figure figcaption {
       margin-top: 8px;
       font-size: 0.8rem;
@@ -603,7 +613,7 @@
         <a href="./termos/">Termos de Uso</a>
       </nav>
       <div class="footer-meta">
-        <span>© 2026 Notícias do Tênis. Todos os direitos reservados.</span>
+        <span>© 2027 Notícias do Tênis. Todos os direitos reservados.</span>
         <span>https://noticiasdotenis.shop · Jornalismo e análises de tênis</span>
       </div>
     </div>
@@ -650,7 +660,13 @@
 
     function safeImageSrc(raw) {
       const s = String(raw || '').trim();
-      if (/^\.\/assets\/[a-zA-Z0-9._-]+$/.test(s) || /^\/api\/assets\/[a-zA-Z0-9._-]+$/.test(s)) return s;
+      if (
+        /^\.\/assets\/[a-zA-Z0-9._-]+$/.test(s) ||
+        /^\/assets\/(?:aistudio\/)?[a-zA-Z0-9._-]+$/.test(s) ||
+        /^\/api\/assets\/[a-zA-Z0-9._-]+$/.test(s)
+      ) {
+        return s;
+      }
       return safeUrl(s);
     }
 
@@ -667,10 +683,12 @@
           const src = safeImageSrc(imgMatch[2]);
           if (src) {
             hasInlineImage = true;
-            const alt = esc(imgMatch[1] || articleTitle || 'Imagem do artigo');
+            const altRaw = imgMatch[1] || articleTitle || 'Imagem do artigo';
+            const alt = esc(altRaw);
+            const isInfographic = /infogr[aá]fic|7-golpes|os-7-principais/i.test(altRaw + ' ' + src);
             blocks.push({
               type: 'img',
-              html: '<figure class="article-inline-figure"><img src="' + esc(src) + '" alt="' + alt + '" loading="lazy" onerror="this.parentNode.style.display=\'none\'" />' + (imgMatch[1] ? '<figcaption>' + alt + '</figcaption>' : '') + '</figure>',
+              html: '<figure class="article-inline-figure' + (isInfographic ? ' infographic' : '') + '"><img src="' + esc(src) + '" alt="' + alt + '" loading="lazy" onerror="this.parentNode.style.display=\'none\'" />' + (imgMatch[1] ? '<figcaption>' + alt + '</figcaption>' : '') + '</figure>',
             });
           }
           i++;
