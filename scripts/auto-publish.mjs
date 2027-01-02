@@ -494,19 +494,25 @@ function saveInstitutionalPages() {
 
 function saveSitemap(posts) {
   const today = new Date().toISOString().slice(0, 10);
+  const seenSlugs = new Set();
+  const articleUrls = [];
+  for (const p of posts) {
+    if (!p || p.draft || !p.slug) continue;
+    const safeSlug = slugify(p.slug || p.title);
+    if (!safeSlug || seenSlugs.has(safeSlug)) continue;
+    seenSlugs.add(safeSlug);
+    articleUrls.push(
+      '<url><loc>' +
+        escapeXml(SITE_URL + '/artigos/' + encodeURIComponent(safeSlug) + '/') +
+        '</loc><lastmod>' +
+        escapeXml(String(p.date || today).slice(0, 10)) +
+        '</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>',
+    );
+    if (articleUrls.length >= 500) break;
+  }
   const urls = [
     '<url><loc>' + escapeXml(SITE_URL + '/') + '</loc><lastmod>' + today + '</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>',
-    ...posts
-      .filter((p) => !p.draft && p.slug)
-      .slice(0, 500)
-      .map((p) => {
-        const safeSlug = slugify(p.slug || p.title);
-        return '<url><loc>' +
-          escapeXml(SITE_URL + '/artigos/' + encodeURIComponent(safeSlug) + '/') +
-          '</loc><lastmod>' +
-          escapeXml(String(p.date || today).slice(0, 10)) +
-          '</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>';
-      }),
+    ...articleUrls,
     '<url><loc>' + escapeXml(SITE_URL + '/sobre/') + '</loc><lastmod>' + today + '</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>',
     '<url><loc>' + escapeXml(SITE_URL + '/contato/') + '</loc><lastmod>' + today + '</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>',
     '<url><loc>' + escapeXml(SITE_URL + '/privacidade/') + '</loc><lastmod>' + today + '</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>',
@@ -802,7 +808,16 @@ async function main() {
     }
   }
 
-  const updatedPosts = [...newRecords, ...posts].slice(0, 120);
+  const seenSlugs = new Set();
+  const updatedPosts = [];
+  for (const entry of [...newRecords, ...posts]) {
+    if (!entry) continue;
+    const key = entry.slug ? slugify(entry.slug) : '';
+    if (key && seenSlugs.has(key)) continue;
+    if (key) seenSlugs.add(key);
+    updatedPosts.push(entry);
+    if (updatedPosts.length >= 120) break;
+  }
   fs.mkdirSync(path.dirname(INDEX_FILE), { recursive: true });
   fs.writeFileSync(INDEX_FILE, JSON.stringify(updatedPosts, null, 2) + '\n', 'utf8');
   saveStaticArticles(updatedPosts);
