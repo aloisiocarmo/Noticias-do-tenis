@@ -16,7 +16,7 @@ const SITE_URL = (process.env.SITE_URL || "https://noticiasdotenis.shop").replac
 const POSTS_DIR = process.env.POSTS_DIR || "src/content/posts";
 const ARTICLE_FORMAT = process.env.ARTICLE_FORMAT || "md";
 const DEFAULT_AUTHOR = process.env.DEFAULT_AUTHOR || "Redação Notícias do Tênis";
-const PUBLISH_AS_DRAFT = (process.env.PUBLISH_AS_DRAFT || 'false') === 'true';
+const PUBLISH_AS_DRAFT = (process.env.PUBLISH_AS_DRAFT || 'true') === 'true';
 const MAX_ARTICLES = Math.max(1, Math.min(5, Number(process.env.MAX_ARTICLES || '1') || 1));
 
 const FEEDS = [
@@ -131,8 +131,11 @@ function safeLinkUrl(raw) {
 }
 
 function safeImageSrc(raw) {
-  const s = String(raw || '').trim();
-  if (/^\.\.\/\.\.\/assets\/[a-zA-Z0-9._-]+$/.test(s) || /^\.\/assets\/[a-zA-Z0-9._-]+$/.test(s)) return s;
+  let s = String(raw || '').trim();
+  if (/^\.\/assets\/[a-zA-Z0-9._-]+$/.test(s)) {
+    s = '../../' + s.slice(2);
+  }
+  if (/^\.\.\/\.\.\/assets\/[a-zA-Z0-9._-]+$/.test(s) || /^\/assets\/[a-zA-Z0-9._-]+$/.test(s)) return s;
   return safeLinkUrl(s);
 }
 
@@ -166,10 +169,12 @@ function renderMarkdownStatic(md, articleTitle) {
       const src = safeImageSrc(imgMatch[2]);
       if (src) {
         hasInlineImage = true;
-        const alt = escapeHtml(imgMatch[1] || articleTitle || 'Imagem do artigo');
+        const altRaw = imgMatch[1] || articleTitle || 'Imagem do artigo';
+        const alt = escapeHtml(altRaw);
+        const isInfographic = /infogr[aá]fic|7-golpes|os-7-principais/i.test(altRaw + ' ' + src);
         blocks.push({
           type: 'img',
-          html: '<figure class="article-inline-figure"><img src="' + escapeHtml(src) + '" alt="' + alt + '" loading="lazy" onerror="this.parentNode.style.display=\'none\'" />' + (imgMatch[1] ? '<figcaption>' + alt + '</figcaption>' : '') + '</figure>',
+          html: '<figure class="article-inline-figure' + (isInfographic ? ' infographic' : '') + '"><img src="' + escapeHtml(src) + '" alt="' + alt + '" loading="lazy" onerror="this.parentNode.style.display=\'none\'" />' + (imgMatch[1] ? '<figcaption>' + alt + '</figcaption>' : '') + '</figure>',
         });
       }
       i++;
@@ -255,6 +260,7 @@ function renderStaticPageShell({ title, description, canonicalUrl, ogType, ogIma
       '.article-body h3{font-size:1.12rem;margin:22px 0 8px;color:#9a3412}' +
       '.article-body p{margin:0 0 14px}.article-body ul,.article-body ol{margin:0 0 16px;padding-left:22px}.article-body li{margin-bottom:6px}.article-body a{color:#1d4ed8}' +
       '.article-inline-figure{margin:30px 0;padding:0}.article-inline-figure img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;display:block;background:#0f172a}' +
+      '.article-inline-figure.infographic img{width:min(100%,720px);height:auto;aspect-ratio:auto;object-fit:contain;margin:0 auto;background:#fff;border:1px solid #e2e8f0;box-shadow:0 10px 26px rgba(15,23,42,0.08)}' +
       '.article-inline-figure figcaption{margin-top:8px;font-size:0.8rem;color:#64748b;text-align:center}' +
       '.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:20px 0 24px}' +
       '.info-card{background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:16px 18px}.info-card h3{margin:0 0 6px;font-size:0.96rem;color:#1e3a8a}.info-card p{margin:0;font-size:0.88rem;color:var(--muted)}' +
